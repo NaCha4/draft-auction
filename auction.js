@@ -1,3 +1,11 @@
+const lanes=['탑','정글','미드','원딜','서폿']
+function createLolRoom(names,leaders,budget,step,fixedLanes){
+ if(names.length!==10||names.some(n=>!n.trim())||new Set(names.map(n=>n.trim())).size!==10||
+    leaders.length!==2||new Set(leaders).size!==2||leaders.some(i=>!Number.isInteger(i)||!names[i])){
+  throw new Error('참가자 10명과 입찰자 2명이 필요합니다.')
+ }
+ return {...createRoom(names,leaders,budget,step,true),fixedLanes}
+}
 function createRoom(names,leaders,budget,step,shuffle){
  const queue=names.map((_,i)=>i).filter(i=>!leaders.includes(i))
  if(shuffle)for(let i=queue.length-1;i>0;i--){
@@ -8,7 +16,8 @@ function createRoom(names,leaders,budget,step,shuffle){
   phase:'ready',price:0,winner:null,log:[],online:[],taken:[]}
 }
 function eligible(s,t){
- return t.members.length<s.names.length/s.teams.length
+ return t.members.length<s.names.length/s.teams.length &&
+  (!s.fixedLanes||!t.members.some(i=>Math.floor(i/2)===Math.floor(s.queue[0]/2)))
 }
 function bid(s,id,target,amount){
  const team=s.teams.find(t=>t.id===id)
@@ -32,4 +41,4 @@ function settle(s){
  s.winner=null
  if(!s.queue.length)s.phase='done'
 }
-if(typeof module!=='undefined')module.exports={createRoom,bid,settle}
+if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,eligible,bid,settle}

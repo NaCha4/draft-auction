@@ -53,54 +53,83 @@ function home(){
 function panel(body){main.innerHTML='<section class="panel">'+body+'</section>'}
 function setup(){
  panel(`<h2>롤 경매 설정</h2>
- <form><div class="fields"><label>참가 인원<select id="count">${[4,6,8,9,10,12,14,15,16,18,20].map(n=>'<option '+(n===10?'selected':'')+' value="'+n+'">'+n+'명</option>').join('')}</select></label>
+ <form>
+ <div class="row"><strong>참가자 10명 · 5 대 5</strong></div>
+ <div class="fields">
  <label>팀당 포인트<input id="budget" type="number" min="1" max="1000000" value="1000" required></label>
- <label>입찰 단위<input id="step" type="number" min="1" value="10" required></label>
- <label>경매 순서<select id="order"><option>무작위</option><option>입력 순서</option></select></label></div>
- <label>참가자 이름 <small>쉼표 또는 줄바꿈으로 구분</small>
- <textarea id="names" rows="3" maxlength="800" placeholder="민수, 지우, 하늘, 보라, ..." required></textarea></label>
- <div class="row"><b>입찰할 팀장 선택</b><small id="summary"></small></div><div id="leaders" class="grid"></div>
+ <label>입찰 단위<input id="step" type="number" min="1" value="10" required></label></div>
+ <div class="row" id="mode"><button type="button" id="fixed">라인 지정</button><button type="button" id="free">라인 비지정</button></div>
+ <div class="row"><b id="summary" aria-live="polite"></b></div>
+ <small>이름 옆의 별을 눌러 입찰자 2명을 고르세요.</small>
+ <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
+ <small class="left" id="laneHint">각 팀에는 라인별로 한 명씩 배정돼요.</small>
  <small class="left">${rules}</small><button class="primary wide">경매방 만들기</button></form>
  <button id="back" class="link">돌아가기</button>`)
- let leaders=[0,1],names=[]
+ const leaders=new Set()
+ const inputs=Array.from(document.querySelectorAll('.slot input'))
+ const stars=Array.from(document.querySelectorAll('.slot button'))
+ let fixed=true
  function update(){
-  const count=+$('#count').value
-  names=$('#names').value.split(/[,\n]/).map(n=>n.trim()).filter(Boolean)
-  leaders=leaders.filter(i=>i<count)
-  $('#summary').textContent=names.length+'/'+count+'명 · 팀장 '+leaders.length+'명'
-  $('#leaders').innerHTML=names.slice(0,count).map((n,i)=>'<button type="button" class="'+(leaders.includes(i)?'selected':'')+'" data-i="'+i+'">'+(leaders.includes(i)?'★ ':'')+escapeText(n)+'</button>').join('')
+  let filled=0
+  inputs.forEach((input,i)=>{
+   const n=input.value.trim()
+   if(n)filled++
+   else leaders.delete(i)
+   const selected=leaders.has(i)
+   const star=stars[i]
+   star.disabled=!n
+   star.textContent=selected?'★':'☆'
+   star.setAttribute('aria-pressed',String(selected))
+   star.setAttribute('aria-label',(n||input.placeholder)+' 입찰자 선택')
+  })
+  $('#summary').textContent='참가자 '+filled+'/10 · 입찰자 '+leaders.size+'/2'
  }
- $('#leaders').onclick=e=>{
-  if(!e.target.dataset.i)return
-  let i=+e.target.dataset.i
-  if(leaders.includes(i))leaders=leaders.filter(v=>v!==i)
-  else leaders.push(i)
+ function setMode(value){
+  fixed=value
+  $('#fixed').setAttribute('aria-pressed',String(fixed))
+  $('#free').setAttribute('aria-pressed',String(!fixed))
+  $('#roster').classList.toggle('free',!fixed)
+  $('#laneHint').hidden=!fixed
+  inputs.forEach((input,i)=>{
+   const label=fixed?lanes[Math.floor(i/2)]+' '+(i%2+1):'참가자 '+(i+1)
+   input.placeholder=fixed?'이름 '+(i%2+1):label
+   input.setAttribute('aria-label',label)
+  })
   update()
  }
- $('#names').oninput=$('#count').onchange=update;update()
+ $('#fixed').onclick=()=>setMode(true)
+ $('#free').onclick=()=>setMode(false)
+ $('#roster').oninput=update
+ stars.forEach((star,i)=>star.onclick=()=>{
+  if(leaders.has(i))leaders.delete(i)
+  else if(leaders.size===2)return toast('선택한 별을 해제한 뒤 다른 입찰자를 고르세요.')
+  else leaders.add(i)
+  update()
+ })
+ setMode(true)
  $('#back').onclick=home
  $('form').onsubmit=e=>{
   e.preventDefault()
-  if(names.length!==+$('#count').value)return toast('설정한 인원만큼 이름을 입력해 주세요.')
-  if(names.some(n=>n.length>16)||new Set(names).size!==names.length)return toast('이름은 중복 없이 16자 이내로 입력하세요.')
-  if(leaders.length<2||names.length%leaders.length||leaders.length===names.length)return toast('팀당 인원이 같도록 팀장을 2명 이상 선택하세요.')
+  const names=inputs.map(input=>input.value.trim())
+  if(names.some(n=>!n)||new Set(names).size!==10)return toast('서로 다른 이름 10개를 입력하세요.')
+  if(leaders.size!==2)return toast('별을 눌러 입찰자 2명을 선택하세요.')
   const budget=+$('#budget').value,step=+$('#step').value
   if(step>budget)return toast('입찰 단위가 예산보다 커요.')
-  state=createRoom(names,leaders,budget,step,!$('#order').selectedIndex)
+  state=createLolRoom(names,[...leaders],budget,step,fixed)
   code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
   connect(state)
  }
 }
 let lastOffer,lockedUntil=0
 function render(){
- const s=state,name=i=>escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
+ const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
  const leader=i=>s.teams.some(t=>t.id===i)
  const ready=s.phase==='ready',live=s.phase==='live',target=s.queue[0]
  let html='<h2>'+(ready?'경매 대기실':live?'팀원 경매':'최종 팀 구성')+'</h2>'
  html+='<div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?'관전 중':name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>'
  if(ready||me===null&&live){
   html+='<h3 style="margin-top:18px">'+(me===null?'내 이름을 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" '+(me!==null||s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'
-  html+='<small>★ 팀장 · ✓ 접속 중 · 입찰 단위 '+s.step+'P</small>'
+  html+='<small>★ 입찰자(팀장) · ✓ 접속 중 · 입찰 단위 '+s.step+'P</small>'
  }
  if(ready){
   html+='<p>팀당 '+s.teams[0].money+'P · '+s.names.length/s.teams.length+'인 팀</p>'

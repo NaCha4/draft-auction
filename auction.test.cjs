@@ -1,5 +1,24 @@
-const {createRoom,bid,settle}=require('./auction.js')
+const {createRoom,createLolRoom,eligible,bid,settle}=require('./auction.js')
 const assert=require('node:assert/strict')
+const roster=Array.from({length:10},(_,i)=>'선수'+i)
+for(const ids of [[],[1],[1,1],[1,2,3],[1,10]])assert.throws(()=>createLolRoom(roster,ids,100,10,true))
+assert.throws(()=>createLolRoom(roster.slice(1),[0,1],100,10,true))
+for(const fixed of [true,false])for(let a=0;a<9;a++)for(let b=a+1;b<10;b++){
+ const s=createLolRoom(roster,[a,b],100,10,fixed)
+ assert.equal(s.queue.length,8)
+ s.phase='live'
+ while(s.queue.length){
+  const choices=s.teams.filter(t=>eligible(s,t))
+  assert(choices.length)
+  if(s.queue.length%2)assert(bid(s,choices[0].id,s.queue[0],10))
+  settle(s)
+ }
+ assert.equal(s.phase,'done')
+ for(const team of s.teams){
+  assert.equal(team.members.length,5)
+  if(fixed)assert.equal(new Set(team.members.map(i=>Math.floor(i/2))).size,5)
+ }
+}
 for(let n=4;n<=20;n++)for(let k=2;k<=n/2;k++){
  if(n%k)continue
  const names=Array.from({length:n},(_,i)=>String(i))
