@@ -76,7 +76,7 @@ function eligible(s,t){
  return t.members.length<s.names.length/s.teams.length &&
   (!s.fixedLanes||!t.members.some(i=>Math.floor(i/2)===Math.floor(s.queue[0]/2)))
 }
-function minimumBid(s){return Math.max(s.step,s.price+1)}
+function minimumBid(s){return s.price===0?s.step:s.price+10}
 function bid(s,id,target,amount){
  const team=s.teams.find(t=>t.id===id)
  if(s.phase!=='live'||s.choice!=null||s.queue[0]!==target||!team||!eligible(s,team)||s.winner===id||
