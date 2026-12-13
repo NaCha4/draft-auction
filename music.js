@@ -62,7 +62,7 @@ function stopMusic(){
  setTimeout(()=>bus.disconnect(),220)
 }
 function syncMusic(){
- if(!sound||document.hidden||audio?.state!=='running')return stopMusic()
+ if(!levels.music||document.hidden||audio?.state!=='running')return stopMusic()
  let name=scene,key=scene,offset=0,duration=Infinity
  if(scene==='room'){
   const s=state
@@ -89,7 +89,7 @@ function syncMusic(){
  const bus=audio.createGain(),now=audio.currentTime
  bus.gain.value=.001
  bus.gain.linearRampToValueAtTime(.76,now+.18)
- bus.connect(audio.destination)
+ bus.connect(outputs.music)
  const theme=themes[name],step=theme?30/theme.bpm:.125
  const start=now+.025-Math.max(0,offset)
  let i=Math.max(0,Math.ceil((now-start)/step))

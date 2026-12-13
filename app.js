@@ -3,27 +3,47 @@ const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const icon=path=>'<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="'+path+'"/></svg>'
 const playIcon=icon('M4 2H7V4H10V6H13V8H16V12H13V14H10V16H7V18H4Z')
 const key=icon('M1 7H3V5H9V7H11V9H19V15H16V12H14V14H12V12H11V13H9V15H3V13H1ZM4 8V12H8V8Z')
-let sound=localStorage.getItem('auctionSound')!=='off',audio,timer
+let audio,timer
+const levels={},outputs={}
+const previousVolume=localStorage.getItem('auctionSound')==='off'?0:100
+for(const channel of ['music','effects']){
+ const slider=$('#'+channel+'Volume')
+ const saved=Number(localStorage.getItem('auctionVolume:'+channel)??previousVolume)
+ slider.value=Number.isFinite(saved)?saved:previousVolume
+ function readLevel(){
+  levels[channel]=slider.valueAsNumber
+  slider.nextElementSibling.textContent=slider.value+'%'
+  slider.setAttribute('aria-valuetext',slider.value+'%')
+ }
+ readLevel()
+ slider.oninput=()=>{
+  readLevel()
+  soundIcon()
+  enableAudio()
+  if(audio)outputs[channel].gain.setTargetAtTime(levels[channel]/100,audio.currentTime,.012)
+  localStorage.setItem('auctionVolume:'+channel,slider.value)
+ }
+ if(channel==='effects')slider.onchange=()=>chime([660,880])
+}
 function soundIcon(){
+ const sound=levels.music||levels.effects
  $('#sound').innerHTML=icon('M1 7H5L10 2V18L5 13H1Z'+(sound?'M12 7H14V13H12ZM15 4H17V6H19V14H17V16H15V14H17V6H15Z':'M12 7H14V9H16V7H18V9H16V11H18V13H16V11H14V13H12V11H14V9H12Z'))
- $('#sound').setAttribute('aria-pressed',sound)
+ $('#sound').setAttribute('aria-label','음량 설정, 배경음악 '+levels.music+'%, 효과음 '+levels.effects+'%')
 }
 soundIcon()
 function enableAudio(){
- if(!sound||!window.AudioContext||document.hidden)return
+ if(!(levels.music||levels.effects)||!window.AudioContext||document.hidden)return
  if(!audio){
   audio=new AudioContext()
+  for(const channel of Object.keys(levels)){
+   outputs[channel]=audio.createGain()
+   outputs[channel].gain.value=levels[channel]/100
+   outputs[channel].connect(audio.destination)
+  }
   audio.onstatechange=syncMusic
  }
  if(audio.state!=='running')audio.resume().then(syncMusic).catch(()=>{})
  else syncMusic()
-}
-$('#sound').onclick=()=>{
- sound=!sound
- soundIcon()
- localStorage.setItem('auctionSound',sound?'on':'off')
- if(sound)enableAudio()
- else stopMusic()
 }
 document.addEventListener('visibilitychange',()=>document.hidden?stopMusic():enableAudio())
 window.addEventListener('pagehide',stopMusic)
@@ -32,10 +52,10 @@ document.addEventListener('keydown',enableAudio)
 document.addEventListener('pointerdown',enableAudio)
 document.addEventListener('click',e=>{
  enableAudio()
- if(!sound||!audio||!e.target.closest('button'))return
+ if(!levels.effects||!audio||!e.target.closest('button'))return
  let o=audio.createOscillator(),v=audio.createGain()
  o.type='square';o.frequency.value=660;v.gain.value=.035
- o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+.055)
+ o.connect(v).connect(outputs.effects);o.start();o.stop(audio.currentTime+.055)
 })
 function toast(t){
  const el=$('#toast')

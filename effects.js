@@ -13,9 +13,9 @@ function tone(bus,t,hz,duration,volume,type='triangle',endHz=hz){
 let myPick,lastStage='',lastVotes=0
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 function chime(notes,spacing=.075,type='triangle'){
- if(!sound||document.hidden||audio?.state!=='running')return
+ if(!levels.effects||document.hidden||audio?.state!=='running')return
  const now=audio.currentTime
- notes.forEach((hz,i)=>tone(audio.destination,now+i*spacing,hz,.32,.085,type))
+ notes.forEach((hz,i)=>tone(outputs.effects,now+i*spacing,hz,.32,.085,type))
 }
 function stageEffects(s){
  const choosing=s.choice!=null
@@ -65,7 +65,7 @@ function allIn(side){
  overlay.innerHTML='<div class="ribbon"><strong>ALL IN</strong></div>'
  document.body.append(overlay)
  chime([220,330,440,659,880,1320],.064)
- if(sound&&audio?.state==='running')tone(audio.destination,audio.currentTime+.24,180,.75,.19,'sine',35)
+ if(levels.effects&&audio?.state==='running')tone(outputs.effects,audio.currentTime+.24,180,.75,.19,'sine',35)
  setTimeout(()=>overlay.remove(),1550)
 }
 function bidBurst(s){
@@ -78,12 +78,12 @@ function bidBurst(s){
  const power=full?1:Math.min(1,s.price/Math.max(total,1))
  if(full)allIn(side)
  else $('.allIn')?.remove()
- if(sound&&audio?.state==='running'){
+ if(levels.effects&&audio?.state==='running'){
   const now=audio.currentTime
-  tone(audio.destination,now,300,.2+power*.18,.1+power*.08,'sine',48)
+  tone(outputs.effects,now,300,.2+power*.18,.1+power*.08,'sine',48)
   ;[659,988,1319,1976,1568,2093].slice(0,3+Math.round(power*3)).forEach((hz,i)=>{
-   tone(audio.destination,now+i*.052,hz,.38,.073,'sine')
-   tone(audio.destination,now+i*.052,hz*2.01,.18,.018,'triangle')
+   tone(outputs.effects,now+i*.052,hz,.38,.073,'sine')
+   tone(outputs.effects,now+i*.052,hz*2.01,.18,.018,'triangle')
   })
  }
  const goldEl=$('.info .gold')
