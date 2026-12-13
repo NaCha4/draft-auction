@@ -80,6 +80,8 @@ function home(){
  if(valid(last)){
   $('.home').insertAdjacentHTML('beforeend','<div><button id="resume" class="link">최근 방 다시 입장 · '+last+'</button></div>')
   $('#resume').onclick=()=>location.hash=last
+  const lease=localStorage.getItem('lastLease')
+  if(lease)checkLastRoom(last,lease,$('#resume'))
  }
  $('.join').onclick=()=>{
   modal('<h2>방 코드 입력</h2><form><input required maxlength="8" placeholder="8자리 코드" aria-label="방 코드" autocomplete="off"><button class="primary wide">참가하기</button></form>')

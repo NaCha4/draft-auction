@@ -1,6 +1,6 @@
 const valid=s=>/^[A-Z2-9]{8}$/.test(s)
 let code=location.hash.slice(1).toUpperCase(),host=false,state,me=null
-let room,uid,presence,connected=false,busy=false,current
+let room,uid,presence,connected=false,busy=false,current,leaving=false
 let serverOffset=0
 const serverNow=()=>Date.now()+serverOffset
 const seat=i=>'p'+i
@@ -19,9 +19,39 @@ function setViewer(value){
 }
 window.onhashchange=()=>location.reload()
 
+function forgetRoom(){
+ if(localStorage.getItem('lastAuction')===code){
+  localStorage.removeItem('lastAuction')
+  localStorage.removeItem('lastLease')
+ }
+ sessionStorage.removeItem(viewerKey())
+}
 async function leave(){
- if(presence)await Promise.race([presence.parent.update({[presence.key]:null,['watch_'+presence.key]:null}).catch(()=>{}),new Promise(r=>setTimeout(r,700))])
+ if(leaving)return
+ leaving=true
+ clearInterval(clockTick)
+ clearTimeout(duelTimer)
+ if(presence&&connected){
+  const tab=presence
+  const exit=async()=>{
+   await tab.parent.update({[tab.key]:null,['watch_'+tab.key]:null})
+   if(current?.lease&&await purgeClosedRoom(code,current.lease))forgetRoom()
+  }
+  await Promise.race([exit().catch(()=>{}),new Promise(r=>setTimeout(r,1800))])
+ }
  location.replace(location.pathname)
+}
+function roomClosed(){
+ if(leaving)return
+ leaving=true
+ connected=false
+ current=null
+ clearInterval(clockTick)
+ clearTimeout(duelTimer)
+ forgetRoom()
+ setScene('home')
+ panel('<h2>종료된 방이에요</h2><button class="primary wide" id="returnHome">처음으로</button>')
+ $('#returnHome').onclick=()=>location.replace(location.pathname)
 }
 function failure(error){
  setScene('home')
@@ -66,6 +96,7 @@ function display(data){
  }
  const previous=current?.game.offer
  current=data
+ if(data.lease&&localStorage.getItem('lastAuction')===code)localStorage.setItem('lastLease',data.lease)
  host=data.host===uid
  state=decodeGame(data.game,data.names)
  const owners=data.seats||{}
@@ -101,15 +132,12 @@ async function connect(initial){
   const db=firebase.database()
   db.ref('.info/serverTimeOffset').on('value',snap=>serverOffset=snap.val()||0)
   room=db.ref('rooms/'+code)
-  if(initial){
-   await room.set({host:uid,names:initial.names,game:encodeGame(initial),createdAt:firebase.database.ServerValue.TIMESTAMP})
-   history.replaceState(null,'','#'+code)
-  }
-  if(!(await room.once('value')).exists())throw Error('missing')
-  localStorage.setItem('lastAuction',code)
+  let listening=false
   db.ref('.info/connected').on('value',async snap=>{
-   connected=snap.val()===true
-   if(!connected){
+   if(leaving)return
+   connected=false
+   if(snap.val()!==true){
+    presence=null
     if(current)toast('재연결 중이에요. 입찰이 일시 중지됩니다.')
     return
    }
@@ -117,9 +145,50 @@ async function connect(initial){
    presence=ref
    try{
     const watch='watch_'+ref.key
-    await Promise.all([ref.onDisconnect().remove(),ref.parent.child(watch).onDisconnect().remove()])
-    if(connected&&presence===ref)await ref.parent.update({[ref.key]:true,[watch]:isViewer()?true:null})
-   }catch(e){if(connected)failure(e)}
+    await ref.parent.onDisconnect().update({[ref.key]:null,[watch]:null})
+    if(leaving||presence!==ref)return
+    const base='rooms/'+code
+    const lease=room.push().key
+    const index={['leases/'+lease]:true,['targets/'+lease]:code}
+    if(initial){
+     const data={host:uid,names:initial.names,game:encodeGame(initial),createdAt:firebase.database.ServerValue.TIMESTAMP,
+      lease,presence:{[uid]:{[ref.key]:true}}}
+     await room.root.update({...index,[base]:data})
+     initial=null
+     history.replaceState(null,'','#'+code)
+    }else{
+     const info=await room.get()
+     if(!info.exists()||info.hasChild('lease')&&!info.hasChild('presence'))return roomClosed()
+     if(leaving||presence!==ref)return
+     const tabs={[ref.key]:true,[watch]:isViewer()?true:null}
+     if(info.hasChild('lease'))await ref.parent.update(tabs)
+     else{
+      // Upgrade a room created before automatic cleanup on its next visit.
+      try{
+       await room.root.update({...index,[base+'/lease']:lease,[base+'/presence/'+uid+'/'+ref.key]:true})
+       if(isViewer())await ref.parent.child(watch).set(true)
+      }catch(e){
+       if(!(await room.get()).hasChild('lease'))throw e
+       await ref.parent.update(tabs)
+      }
+     }
+    }
+    if(leaving||presence!==ref)return
+    connected=true
+    localStorage.setItem('lastAuction',code)
+    if(!listening){
+     listening=true
+     room.on('value',snap=>{
+      if(leaving||!connected)return
+      if(!snap.exists()||!snap.hasChild('presence'))return roomClosed()
+      display(snap.val())
+     },e=>/permission.denied/i.test(e.code)?roomClosed():failure(e))
+    }else display((await room.get()).val())
+   }catch(e){
+    if(leaving||presence!==ref)return
+    if(!initial&&/permission.denied/i.test(e.code||e.message))return roomClosed()
+    failure(e)
+   }
   })
   room.on('value',snap=>snap.exists()?display(snap.val()):failure(Error('missing')),failure)
  }catch(e){failure(e)}
