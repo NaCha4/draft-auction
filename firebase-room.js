@@ -46,6 +46,7 @@ function roomClosed(){
  leaving=true
  connected=false
  current=null
+ hideSpeech()
  clearInterval(clockTick)
  clearTimeout(duelTimer)
  forgetRoom()
@@ -54,6 +55,7 @@ function roomClosed(){
  $('#returnHome').onclick=()=>location.replace(location.pathname)
 }
 function failure(error){
+ hideSpeech()
  setScene('home')
  console.warn('Firebase',error.code||error.message)
  const message=error.code==='auth/operation-not-allowed'?'Firebase에서 익명 로그인을 활성화해 주세요.':
@@ -72,7 +74,7 @@ function encodeGame(s){
  return {...game,limit:names.length/s.teams.length,offer}
 }
 function decodeGame(game,names){
- const {offer,...s}=game
+ const {offer,speech,...s}=game
  return {...s,names,queue:s.queue||[],log:s.log||[],price:offer.price,bidAt:offer.at,winner:offer.winner<0?null:offer.winner}
 }
 let pendingBid
@@ -97,6 +99,13 @@ function display(data){
   return
  }
  const previous=current?.game.offer
+ // A message shouldn't replace the bid form or interrupt card animations.
+ if(current&&(current.game.speech||g.speech)&&
+    JSON.stringify({...current,game:{...current.game,speech:null}})===JSON.stringify({...data,game:{...g,speech:null}})){
+  current=data
+  showSpeech()
+  return
+ }
  current=data
  if(data.lease&&localStorage.getItem('lastAuction')===code)localStorage.setItem('lastLease',data.lease)
  host=data.host===uid

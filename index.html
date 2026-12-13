@@ -3,17 +3,18 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>내전 경매장</title>
 <link rel="stylesheet" href="style.css?v=mixer1">
-<link rel="stylesheet" href="arena.css?v=duel1">
+<link rel="stylesheet" href="arena.css?v=speech1">
 <script defer src="firebase-config.js"></script>
 <script defer src="art.js"></script>
 <script defer src="auction.js?v=autofill1"></script>
 <script defer src="cleanup.js?v=lease1"></script>
-<script defer src="firebase-room.js?v=retry1"></script>
+<script defer src="firebase-room.js?v=speech1"></script>
+<script defer src="speech.js?v=speech1"></script>
 <script defer src="duel.js?v=duel1"></script>
-<script defer src="arena.js?v=retry1"></script>
+<script defer src="arena.js?v=speech1"></script>
 <script defer src="effects.js?v=rush1"></script>
 <script defer src="music.js?v=duel1"></script>
-<script defer src="app.js?v=tab1"></script>
+<script defer src="app.js?v=speech1"></script>
 </head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header><button id="sound" popovertarget="mixer" title="음량 설정"></button><button id="help" aria-label="이용 방법">?</button></header>
@@ -21,4 +22,9 @@
  <div><label for="musicVolume">배경음악</label><input id="musicVolume" type="range" min="0" max="100"><output for="musicVolume"></output></div>
  <div><label for="effectsVolume">효과음</label><input id="effectsVolume" type="range" min="0" max="100"><output for="effectsVolume"></output></div>
 </section>
-<main></main><dialog></dialog><div role="status" id="toast"></div></body></html>
+<main></main>
+<form id="speechForm" hidden>
+ <input id="speechText" aria-label="전체 공개 말풍선" placeholder="모두에게 한마디!" maxlength="40" autocomplete="off" enterkeyhint="send" required>
+ <button class="primary" type="submit">전송</button>
+</form>
+<dialog></dialog><div role="status" id="toast"></div></body></html>

@@ -52,6 +52,25 @@
             "at": {
               ".validate": "newData.isNumber() && newData.val() === now"
             }
+          },
+          "speech": {
+            ".write": "auth != null && newData.exists() && data.parent().child('phase').val() === 'live' && !data.parent().child('choice').exists() && newData.child('target').val() === data.parent().child('queue/0').val() && root.child('rooms').child($room).child('seats').child('p'+newData.child('target').val()).val() === auth.uid && (!data.parent().child('offer/at').exists() || now < data.parent().child('offer/at').val()+10000) && (!data.exists() || now >= data.child('at').val()+1000)",
+            ".validate": "newData.hasChildren(['target','text','at','turn']) && newData.child('at').val() === now",
+            "text": {
+              ".validate": "newData.isString() && newData.val().length > 0 && newData.val().length <= 40"
+            },
+            "target": {
+              ".validate": "newData.isNumber()"
+            },
+            "at": {
+              ".validate": "newData.isNumber()"
+            },
+            "turn": {
+              ".validate": "newData.isNumber() && newData.val() >= 0 && newData.val() % 1 === 0 && !data.parent().parent().child('log').child(newData.val()+'').exists() && (newData.val() === 0 || data.parent().parent().child('log').child((newData.val()-1)+'').exists())"
+            },
+            "$other": {
+              ".validate": false
+            }
           }
         },
         "voted": {

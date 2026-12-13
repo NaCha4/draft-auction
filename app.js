@@ -179,6 +179,7 @@ function updateCountdown(){
  clock.querySelector('strong').textContent=ms?seconds+'초':
   !connected?'재연결 대기 중':!current.presence?.[current.host]?'방장 재접속 대기 중':choosing?'선택 마감':state.winner!==null?'자동 낙찰 중':isRetry(state)?'자동 배정 중':'맨 뒤로'
  if(choosing&&!ms)document.querySelectorAll('[data-candidate]').forEach(button=>button.disabled=true)
+ if(!ms)hideSpeech()
  if($('#offerForm'))$('#offerForm').hidden=!ms
  if(!ms&&host&&connected&&!busy&&Date.now()>=retryAt){
   retryAt=Date.now()+300
@@ -218,6 +219,7 @@ function render(){
  }
  if(host&&s.phase!=='done'&&s.taken.some(i=>!s.online.includes(i)))html+='<button class="link" id="release">자리를 비운 참가자 선택 해제</button>'
  panel(html+'<button class="link" id="leave">나가기</button>')
+ syncSpeech(s)
  if(arena){
   main.firstElementChild.classList.add('arenaPanel')
   moveCards(before)

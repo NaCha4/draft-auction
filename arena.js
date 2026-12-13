@@ -39,6 +39,7 @@ function moveCards(before){
   const prior=before.cards.get(slot.dataset.assigned)
   if(!prior)continue
   const ghost=prior.el.cloneNode(true)
+  ghost.querySelector('.speechBubble')?.remove()
   ghost.removeAttribute('data-current')
   ghost.removeAttribute('data-card')
   ghost.removeAttribute('data-candidate')
