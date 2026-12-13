@@ -50,11 +50,18 @@ function resolveLane(s,picks){
  return true
 }
 function createLolRoom(names,leaders,budget,step,fixedLanes){
- if(names.length!==10||names.some(n=>!n.trim())||new Set(names.map(n=>n.trim())).size!==10||
-    leaders.length!==2||new Set(leaders).size!==2||leaders.some(i=>!Number.isInteger(i)||!names[i])){
+ if(names.length!==10||!validRoster(names,leaders)){
   throw new Error('참가자 10명과 입찰자 2명이 필요합니다.')
  }
  return {...createRoom(names,leaders,budget,step,!fixedLanes),fixedLanes}
+}
+function validRoster(names,leaders){
+ return names.every(n=>n.trim())&&new Set(names.map(n=>n.trim())).size===names.length&&
+  leaders.length===2&&new Set(leaders).size===2&&leaders.every(i=>Number.isInteger(i)&&names[i])
+}
+function createRandomRoom(names,leaders,budget,step){
+ if(![8,10,12].includes(names.length)||!validRoster(names,leaders))throw new Error('참가자 8·10·12명과 입찰자 2명이 필요합니다.')
+ return {...createRoom(names,leaders,budget,step,true),fixedLanes:false}
 }
 function createRoom(names,leaders,budget,step,shuffle){
  const queue=names.map((_,i)=>i).filter(i=>!leaders.includes(i))

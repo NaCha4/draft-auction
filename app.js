@@ -33,7 +33,7 @@ function sky(){paint($('#sky'),'sky')}
 sky();window.addEventListener('resize',sky)
 function home(){
  const card=(id,title)=>'<button class="game" id="'+id+'"><canvas></canvas><strong>'+title+'</strong><span class="action">'+playIcon+'방 만들기</span></button>'
- main.innerHTML='<section class="home"><h1>내전 <span>경매장</span></h1><p class="subtitle">모드를 선택해 주세요!</p><div class="cards">'+card('lol','리그 오브 레전드')+card('five','5대5')+'</div><button class="join">'+key+'코드로 참가하기</button></section>'
+ main.innerHTML='<section class="home"><h1>내전 <span>경매장</span></h1><p class="subtitle">모드를 선택해 주세요!</p><div class="cards">'+card('lol','리그 오브 레전드')+card('five','4대4 · 5대5 · 6대6')+'</div><button class="join">'+key+'코드로 참가하기</button></section>'
  paint($('#lol canvas'),'blue');paint($('#five canvas'),'red')
  $('#lol').onclick=()=>setup(true)
  $('#five').onclick=()=>setup(false)
@@ -55,14 +55,17 @@ function home(){
 }
 function panel(body){main.innerHTML='<section class="panel">'+body+'</section>'}
 function setup(lol){
- panel(`<h2>${lol?'롤':'5대5'} 경매 설정</h2>
+ let size=5
+ const rows=lol?lanes:Array(6).fill('')
+ panel(`<h2>${lol?'롤':'랜덤'} 경매 설정</h2>
  <form>
- <div class="row"><strong>참가자 10명 · ${lol?'라인 지정':'랜덤 경매'}</strong></div>
+ ${lol?'<div class="row"><strong>참가자 10명 · 라인 지정</strong></div>':
+ `<div class="row" role="group" aria-label="팀 인원">${[4,5,6].map(n=>`<button type="button" data-size="${n}">${n}대${n}</button>`).join('')}</div>`}
  <div class="fields">
  <label>팀당 포인트<input id="budget" type="number" min="1" max="1000000" value="1000" required></label>
  <label>최소 시작가<input id="step" type="number" min="1" value="10" required></label></div>
  <div class="row"><b id="summary" aria-live="polite"></b></div>
- <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
+ <div id="roster">${rows.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
  <button class="primary wide">경매방 만들기</button></form>
  <button id="back" class="link">돌아가기</button>`)
  const leaders=new Set([0,1])
@@ -72,14 +75,14 @@ function setup(lol){
   let filled=0
   inputs.forEach((input,i)=>{
    const n=input.value.trim()
-   if(n)filled++
+   if(n&&!input.disabled)filled++
    const selected=leaders.has(i)
    const star=stars[i]
    star.textContent=selected?'★':'☆'
    star.setAttribute('aria-pressed',String(selected))
    star.setAttribute('aria-label',(n||input.placeholder)+' 입찰자 선택')
   })
-  $('#summary').textContent='참가자 '+filled+'/10 · ★ 입찰자 '+leaders.size+'/2'
+  $('#summary').textContent='참가자 '+filled+'/'+(size*2)+' · ★ 입찰자 '+leaders.size+'/2'
  }
  $('#roster').classList.toggle('free',!lol)
  inputs.forEach((input,i)=>{
@@ -93,16 +96,28 @@ function setup(lol){
   else leaders.add(i)
   update()
  })
- update()
+ const sizes=document.querySelectorAll('[data-size]')
+ function resizeRoster(n){
+  size=n
+  sizes.forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.size===size)))
+  document.querySelectorAll('#roster .pair').forEach((row,j)=>row.hidden=j>=size)
+  inputs.forEach((input,i)=>{
+   input.disabled=stars[i].disabled=i>=size*2
+   if(input.disabled)leaders.delete(i)
+  })
+  update()
+ }
+ sizes.forEach(b=>b.onclick=()=>resizeRoster(+b.dataset.size))
+ resizeRoster(size)
  $('#back').onclick=home
  $('form').onsubmit=e=>{
   e.preventDefault()
-  const names=inputs.map(input=>input.value.trim())
-  if(names.some(n=>!n)||new Set(names).size!==10)return toast('서로 다른 이름 10개를 입력하세요.')
+  const names=inputs.slice(0,size*2).map(input=>input.value.trim())
+  if(names.some(n=>!n)||new Set(names).size!==size*2)return toast('서로 다른 이름 '+size*2+'개를 입력하세요.')
   if(leaders.size!==2)return toast('별을 눌러 입찰자 2명을 선택하세요.')
   const budget=+$('#budget').value,step=+$('#step').value
   if(step>budget)return toast('시작가가 예산보다 커요.')
-  state=createLolRoom(names,[...leaders],budget,step,lol)
+  state=lol?createLolRoom(names,[...leaders],budget,step,true):createRandomRoom(names,[...leaders],budget,step)
   code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
   connect(state)
  }
@@ -135,9 +150,9 @@ function render(){
  const leader=i=>s.teams.some(t=>t.id===i)
  const ready=s.phase==='ready',live=s.phase==='live',target=s.queue[0]
  const watching=me===null&&isViewer()
- const viewers=viewerCount(),arena=!ready&&s.teams.length===2&&s.names.length===10
+ const viewers=viewerCount(),arena=!ready&&s.teams.length===2&&[8,10,12].includes(s.names.length)
  const before=arena?captureCards():null
- let html=ready?'<h2>'+(s.fixedLanes?'롤':'5대5')+' 경매 대기실</h2><div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?(watching?'관전 중':'선택 대기'):name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>':''
+ let html=ready?'<h2>'+(s.fixedLanes?'롤':matchLabel(s))+' 경매 대기실</h2><div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?(watching?'관전 중':'선택 대기'):name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>':''
  if(ready||me===null&&live&&!watching){
   if(!ready)html+='<details class="joinLate"><summary>참가자 선택</summary>'
   html+='<h3 style="margin-top:18px">'+(me===null&&!watching?'이름 또는 관전자를 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" aria-pressed="'+(me===i)+'" '+(s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(me===i?' · 나':s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'

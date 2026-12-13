@@ -10,6 +10,7 @@ const rolePaths=[
 ]
 const roleGlyph=i=>'<svg viewBox="0 0 24 24" class="roleGlyph" aria-hidden="true"><path fill="currentColor" d="'+rolePaths[i]+'"/></svg>'
 const laneOf=i=>Math.floor(i/2)
+const matchLabel=s=>s.names.length/2+'대'+s.names.length/2
 function captureCards(){
  const cards=new Map()
  for(const el of document.querySelectorAll('[data-card],[data-current],[data-candidate]')){
@@ -62,8 +63,8 @@ function moveCards(before){
  }
 }
 function portrait(i){
- const palette=['#5baafa','#ff8999','#51dbac','#efa54d','#ab86ff','#6dd9f6','#f28a60','#fdca42','#ef94dc','#95cf5b']
- const plume=['M7 6V2h2V0h6v2h2v4','M4 7V0h2v2h2v3h8V2h2V0h2v7','M5 7V4h4V2h2V0h2v2h2v2h4v3','M3 7V1h2v2h3v2h8V3h3V1h2v6','M4 7V4h3V2h10v2h3v3'][laneOf(i)]
+ const palette=['#5baafa','#ff8999','#51dbac','#efa54d','#ab86ff','#6dd9f6','#f28a60','#fdca42','#ef94dc','#95cf5b','#7181fb','#21babe']
+ const plume=['M7 6V2h2V0h6v2h2v4','M4 7V0h2v2h2v3h8V2h2V0h2v7','M5 7V4h4V2h2V0h2v2h2v2h4v3','M3 7V1h2v2h3v2h8V3h3V1h2v6','M4 7V4h3V2h10v2h3v3','M4 7V2h3v2h3V0h4v4h3V2h3v5'][laneOf(i)]
  return `<svg class="portrait" viewBox="0 0 24 24" shape-rendering="crispEdges" aria-hidden="true" style="color:${palette[i]}">
  <path d="${plume}" stroke="#202245" stroke-width="2" fill="currentColor"/>
  <path fill="#1b1c40" d="M5 5h14v2h2v10h-2v2h2v3h-2v2h-6v-3h-2v3H5v-2H3v-3h2v-2H3V7h2z"/>
@@ -89,7 +90,7 @@ function laneArena(s,team,host,viewers){
  const nick=i=>escapeText(s.names[i])
  const wing=(t,side)=>{
   const leading=s.winner===t.id
-  const slots=Array.from({length:5},(_,j)=>{
+  const slots=Array.from({length:s.names.length/2},(_,j)=>{
    const member=s.fixedLanes?t.members.find(i=>laneOf(i)===j):t.members[j]
    const preview=member===undefined&&live&&s.winner!==null&&
     (s.fixedLanes?j===laneOf(target):leading&&j===t.members.length)
@@ -102,7 +103,7 @@ function laneArena(s,team,host,viewers){
   }).join('')
   return `<section class="wing ${side} ${leading?'leading':''}"><div class="captain">
    <b>★ ${nick(t.id)}${team===t?' · 나':''}</b>
-   <div>${gold(t.money)} <small>${t.members.length}/5</small></div></div>${slots}</section>`
+   <div>${gold(t.money)} <small>${t.members.length}/${s.names.length/2}</small></div></div>${slots}</section>`
  }
  const pool=pending.map(i=>`<div class="reserve" data-card="${i}">${portrait(i)}<span>${s.fixedLanes?'<small>'+lanes[laneOf(i)]+'</small>':''}${nick(i)}</span></div>`).join('')
  const side=s.teams.indexOf(team)
@@ -118,7 +119,7 @@ function laneArena(s,team,host,viewers){
    <small>${picks?(picks[0]===picks[1]?'경매 시작':'팀 배정'):'선택 '+(Number(!!votes[0])+Number(!!votes[1]))+'/2 · 미선택 시 랜덤'}</small>
   </section>`:live?`<div class="info">
    <div class="showcase" data-current="${target}"><div class="sprite">${portrait(target)}</div>
-    <div><strong class="classTag">${s.fixedLanes?roleGlyph(laneOf(target))+lanes[laneOf(target)]:'5대5'} · 경매 중</strong>
+    <div><strong class="classTag">${s.fixedLanes?roleGlyph(laneOf(target))+lanes[laneOf(target)]:matchLabel(s)} · 경매 중</strong>
     <div class="fighter">${nick(target)}</div></div></div>
    <div class="price">${gold(s.price)}</div>
    <b class="buyer">${s.winner===null?'입찰 대기':nick(s.winner)+' 팀'}</b></div>

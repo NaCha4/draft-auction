@@ -49,7 +49,9 @@ small{color:#555673}
 .slot button{padding:0;flex:0 0 38px;height:40px;font-size:21px;border:0;border-radius:0;border-left:2px solid var(--ink);box-shadow:none;background:#f3f1e7}
 .slot button:enabled:hover,.slot button:enabled:active{transform:none}
 .slot button:disabled{color:#9899ad}
-.slot button[aria-pressed=true]{background:#ffda67}
+.slot button[aria-pressed=true],button[data-size][aria-pressed=true]{background:#ffda67}
+.pair[hidden]{display:none}
+#five strong{font-size:clamp(12px,3.5vw,21px)}
 #roster{margin:14px 0 18px}
 @media(max-width:380px){.slot input{font-size:14px}.slot button{flex-basis:32px}.pair{gap:4px}}
 .fields>*{min-width:0}
