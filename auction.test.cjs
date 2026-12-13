@@ -19,6 +19,22 @@ for(const size of [4,5,6]){
  assert.equal(s.phase,'done')
  assert.deepEqual(s.teams.map(t=>t.members.length),[size,size])
  assert.deepEqual(s.teams.map(t=>t.money),[89,100])
+ for(const side of [0,1]){
+  const room=createRandomRoom(s.names,[0,1],100,10)
+  startAuction(room)
+  finishTurn(room)
+  const pending=room.queue.slice(size-1)
+  for(let i=1;i<size;i++){
+   assert(bid(room,side,room.queue[0],10))
+   finishTurn(room)
+  }
+  assert.equal(room.phase,'done')
+  assert.deepEqual(room.queue,[])
+  assert.deepEqual(room.teams[1-side].members,[1-side,...pending])
+  assert.equal(room.teams[1-side].money,100)
+  assert.equal(room.log[0].price,10)
+  assert.equal(room.log.filter(l=>l.automatic&&l.price===0&&l.id===1-side).length,pending.length)
+ }
 }
 const timed={phase:'live',winner:null}
 assert.equal(remaining(timed,0),null)
@@ -83,7 +99,8 @@ for(const fixed of [true,false])for(let a=0;a<9;a++)for(let b=a+1;b<10;b++){
  assert.equal(s.phase,'done')
  assert.equal(s.log.length,8)
  assert.equal(new Set(s.log.map(l=>l.player)).size,8)
- assert.equal(s.log.filter(l=>l.automatic).length,fixed?(split?5:4):0)
+ if(fixed)assert.equal(s.log.filter(l=>l.automatic).length,split?5:4)
+ else assert(s.log.some(l=>l.automatic&&l.price===0))
  for(const team of s.teams){
   assert.equal(team.members.length,5)
   if(fixed)assert.equal(new Set(team.members.map(i=>Math.floor(i/2))).size,5)

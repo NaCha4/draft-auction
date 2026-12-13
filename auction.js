@@ -120,6 +120,14 @@ function settle(s){
  team.money-=s.price
  // Keep the actual sale first in the log for Firebase settlement validation.
  if(s.fixedLanes)assignPartner(s,player,team)
+ else if(s.teams.length===2&&team.members.length===s.names.length/2){
+  const opponent=s.teams.find(t=>t!==team)
+  for(const remainingPlayer of s.queue){
+   opponent.members.push(remainingPlayer)
+   s.log.unshift({player:remainingPlayer,id:opponent.id,price:0,automatic:true})
+  }
+  s.queue=[]
+ }
  s.log.unshift({player,id:team.id,price:s.price})
  s.price=0
  s.winner=null
