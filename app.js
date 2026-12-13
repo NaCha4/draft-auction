@@ -137,10 +137,13 @@ function render(){
  const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
  const leader=i=>s.teams.some(t=>t.id===i)
  const ready=s.phase==='ready',live=s.phase==='live',target=s.queue[0]
+ const viewKey='spectator-'+code
+ const watching=me===null&&sessionStorage.getItem(viewKey)==='yes'
  let html='<h2>'+(ready?'경매 대기실':live?'팀원 경매':'최종 팀 구성')+'</h2>'
- html+='<div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?'관전 중':name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>'
- if(ready||me===null&&live){
-  html+='<h3 style="margin-top:18px">'+(me===null?'내 이름을 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" '+(me!==null||s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'
+ html+='<div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?(watching||!ready?'관전 중':'선택 대기'):name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>'
+ if(ready||me===null&&live&&!watching){
+  html+='<h3 style="margin-top:18px">'+(me===null&&!watching?'이름 또는 관전자를 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" '+(me!==null||s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'
+  html+='<button id="watch" class="wide '+(watching?'selected':'')+'" style="margin:0 0 16px;font-size:18px" aria-pressed="'+watching+'">관전자'+(watching?' ✓':'')+'</button>'
   html+='<small>★ 입찰자(팀장) · ✓ 접속 중 · 입찰 단위 '+s.step+'P</small>'
  }
  if(ready){
@@ -166,13 +169,23 @@ function render(){
  }
  if(host&&s.phase!=='done'&&s.taken.some(i=>!s.online.includes(i)))html+='<button class="link" id="release">자리를 비운 참가자 선택 해제</button>'
  panel(html+'<button class="link" id="leave">나가기</button>')
+ if($('#watch'))$('#watch').onclick=()=>{
+  if(busy)return
+  if(watching)sessionStorage.removeItem(viewKey)
+  else sessionStorage.setItem(viewKey,'yes')
+  if(me!==null)act({type:'unpick'})
+  else render()
+ }
  if($('#unpick'))$('#unpick').onclick=()=>act({type:'unpick'})
  $('#leave').onclick=leave
  $('#copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(location.href);toast('초대 링크를 복사했어요!')}
   catch{prompt('링크를 복사하세요.',location.href)}
  }
- document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>act({type:'pick',i:+b.dataset.pick}))
+ document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
+  sessionStorage.removeItem(viewKey)
+  act({type:'pick',i:+b.dataset.pick})
+ })
  if($('#start'))$('#start').onclick=()=>act({type:'start'})
  if($('#release'))$('#release').onclick=()=>act({type:'release'})
  if(live&&lastOffer!==target+'-'+s.price){
