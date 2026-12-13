@@ -24,6 +24,7 @@ async function leave(){
  location.replace(location.pathname)
 }
 function failure(error){
+ setScene('home')
  console.warn('Firebase',error.code||error.message)
  const message=error.code==='auth/operation-not-allowed'?'Firebase에서 익명 로그인을 활성화해 주세요.':
  /permission.denied/i.test(error.code||error.message)?'데이터베이스 접근이 거부됐어요. Firebase 보안 규칙을 확인하세요.':
@@ -63,6 +64,7 @@ function display(data){
  render()
 }
 async function connect(initial){
+ setScene('lobby')
  panel('<h2>경매장에 연결 중...</h2><p>방 코드 '+code+'</p><button id="leave">취소</button>')
  $('#leave').onclick=leave
  try{

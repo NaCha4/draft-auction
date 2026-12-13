@@ -1,4 +1,3 @@
-let musicBus,musicKey
 function tone(bus,t,hz,duration,volume,type='triangle',endHz=hz){
  const osc=audio.createOscillator(),amp=audio.createGain()
  osc.type=type
@@ -11,42 +10,10 @@ function tone(bus,t,hz,duration,volume,type='triangle',endHz=hz){
  osc.start(t)
  osc.stop(t+duration+.01)
 }
-function stopMusic(){
- musicBus?.disconnect()
- musicBus=musicKey=null
-}
-function syncMusic(){
- const left=state&&remaining(state,serverNow())
- if(!sound||!left||audio?.state!=='running')return stopMusic()
- const key=state.queue[0]+'-'+state.price
- if(key===musicKey)return
- stopMusic()
- musicKey=key
- musicBus=audio.createGain()
- musicBus.connect(audio.destination)
- const now=audio.currentTime,start=now+(left-bidWindow)/1000
- // Five bars at 120 BPM, with faster arpeggios in the final three seconds.
- const chords=[[220,261.63,329.63,440],[174.61,220,261.63,349.23],[196,246.94,293.66,392],[220,261.63,329.63,440],[164.81,207.65,246.94,329.63]]
- for(let i=0;i<80;i++){
-  const t=start+i/8
-  if(t<now)continue
-  const chord=chords[Math.floor(i/16)]
-  if(i%4===0){
-   tone(musicBus,t,135,.16,.1,'sine',43)
-   tone(musicBus,t,chord[0]/2,.38,.08)
-  }
-  if(i%4===2)tone(musicBus,t,3600,.06,.012,'square',1300)
-  if(i%2===0||i>=56){
-   const index=[0,2,1,3,2,1,3,1][(i>=56?i:i/2)%8]
-   tone(musicBus,t,chord[index]*2,.185,.032)
-  }
-  if(i>=56&&i%8===0)tone(musicBus,t,880+(i-56)*22,.21,.037,'sine')
- }
-}
 let myPick,lastStage='',lastVotes=0
 const reducedMotion=()=>matchMedia('(prefers-reduced-motion: reduce)').matches
 function chime(notes,spacing=.075,type='triangle'){
- if(!sound||audio?.state!=='running')return
+ if(!sound||document.hidden||audio?.state!=='running')return
  const now=audio.currentTime
  notes.forEach((hz,i)=>tone(audio.destination,now+i*spacing,hz,.32,.085,type))
 }
@@ -102,6 +69,7 @@ function allIn(side){
  setTimeout(()=>overlay.remove(),1550)
 }
 function bidBurst(s){
+ if(document.hidden)return
  const side=s.teams.findIndex(t=>t.id===s.winner)
  const team=s.teams[side]
  if(!team)return

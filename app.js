@@ -3,18 +3,36 @@ const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').rep
 const icon=path=>'<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="'+path+'"/></svg>'
 const playIcon=icon('M4 2H7V4H10V6H13V8H16V12H13V14H10V16H7V18H4Z')
 const key=icon('M1 7H3V5H9V7H11V9H19V15H16V12H14V14H12V12H11V13H9V15H3V13H1ZM4 8V12H8V8Z')
-let sound=true,audio,timer
+let sound=localStorage.getItem('auctionSound')!=='off',audio,timer
 function soundIcon(){
  $('#sound').innerHTML=icon('M1 7H5L10 2V18L5 13H1Z'+(sound?'M12 7H14V13H12ZM15 4H17V6H19V14H17V16H15V14H17V6H15Z':'M12 7H14V9H16V7H18V9H16V11H18V13H16V11H14V13H12V11H14V9H12Z'))
  $('#sound').setAttribute('aria-pressed',sound)
 }
 soundIcon()
-$('#sound').onclick=()=>{sound=!sound;soundIcon();if(!sound)stopMusic()}
-document.addEventListener('click',e=>{
- if(!sound||!e.target.closest('button')||!window.AudioContext)return
- audio??=new AudioContext()
- if(audio.state!=='running')audio.resume().then(syncMusic)
+function enableAudio(){
+ if(!sound||!window.AudioContext||document.hidden)return
+ if(!audio){
+  audio=new AudioContext()
+  audio.onstatechange=syncMusic
+ }
+ if(audio.state!=='running')audio.resume().then(syncMusic).catch(()=>{})
  else syncMusic()
+}
+$('#sound').onclick=()=>{
+ sound=!sound
+ soundIcon()
+ localStorage.setItem('auctionSound',sound?'on':'off')
+ if(sound)enableAudio()
+ else stopMusic()
+}
+document.addEventListener('visibilitychange',()=>document.hidden?stopMusic():enableAudio())
+window.addEventListener('pagehide',stopMusic)
+window.addEventListener('pageshow',syncMusic)
+document.addEventListener('keydown',enableAudio)
+document.addEventListener('pointerdown',enableAudio)
+document.addEventListener('click',e=>{
+ enableAudio()
+ if(!sound||!audio||!e.target.closest('button'))return
  let o=audio.createOscillator(),v=audio.createGain()
  o.type='square';o.frequency.value=660;v.gain.value=.035
  o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+.055)
@@ -32,6 +50,7 @@ $('#help').onclick=()=>modal('<h2>참가 방법</h2><p>초대 링크나 방 코�
 function sky(){paint($('#sky'),'sky')}
 sky();window.addEventListener('resize',sky)
 function home(){
+ setScene('home')
  const card=(id,title)=>'<button class="game" id="'+id+'"><canvas></canvas><strong>'+title+'</strong><span class="action">'+playIcon+'방 만들기</span></button>'
  main.innerHTML='<section class="home"><h1>내전 <span>경매장</span></h1><p class="subtitle">모드를 선택해 주세요!</p><div class="cards">'+card('lol','리그 오브 레전드')+card('five','4대4 · 5대5 · 6대6')+'</div><button class="join">'+key+'코드로 참가하기</button></section>'
  paint($('#lol canvas'),'blue');paint($('#five canvas'),'red')
@@ -55,6 +74,7 @@ function home(){
 }
 function panel(body){main.innerHTML='<section class="panel">'+body+'</section>'}
 function setup(lol){
+ setScene('setup')
  let size=5
  const rows=lol?lanes:Array(6).fill('')
  panel(`<h2>${lol?'롤':'랜덤'} 경매 설정</h2>
@@ -232,7 +252,7 @@ function render(){
  if($('#settle'))$('#settle').onclick=()=>{
   if(confirm('입찰 없이 무료로 배정할까요?'))act({type:'pass'})
  }
- syncMusic()
+ setScene('room')
  if(live&&s.winner!==null){
   $('.info').insertAdjacentHTML('beforeend','<div id="countdown"><strong></strong><progress aria-label="낙찰까지 남은 시간" max="'+bidWindow+'"></progress></div>')
   clockTick=setInterval(updateCountdown,100)
