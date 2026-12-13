@@ -118,5 +118,26 @@ main:has(.arenaPanel){grid-template-columns:minmax(0,1fr);padding:76px 16px 48px
 .bidBurst span{position:absolute;left:-11px;top:-11px;font-size:22px;color:#fff8a6;text-shadow:0 0 4px #ff8200,0 0 8px #ffbf00}
 .bidBurst .coin{width:23px;height:23px}
 .bidBurst:before{content:"";position:absolute;inset:-44px;border:4px solid #fff7b9;border-radius:50%;box-shadow:0 0 18px #ffb000,inset 0 0 18px #ffb000;animation:goldRing .46s ease-out forwards}
-@keyframes goldRing{from{transform:scale(.5)}to{transform:scale(2.3);opacity:0}}
+@keyframes goldRing{from{transform:scale(.5)}to{transform:scale(var(--ring,2.3));opacity:0}}
 @media(prefers-reduced-motion:reduce){.pickBadge{animation:none}}
+.candidates .showcase.myPick{opacity:1;outline:3px solid #14a872;background:#c4ffe3;box-shadow:inset 0 0 0 4px #79e3b4,0 4px var(--ink)}
+.myPick:after,.captain.voted b:after{content:"✓";color:white;background:#09704e;border:2px solid var(--ink);border-radius:50%;display:inline-grid;place-items:center;width:1.45em;height:1.45em;line-height:1;text-shadow:none;font-weight:bold}
+.myPick:after{position:absolute;top:5px;right:5px}
+.captain.voted b:after{margin-left:.35em;font-size:.78em}
+.allIn{--team:#136ae7;position:fixed;inset:0;z-index:1100;overflow:hidden;pointer-events:none;display:grid;place-items:center;isolation:isolate;background:radial-gradient(ellipse,#fff5b540 8%,#15092977 75%,#0b082cbf);animation:allInFade 1.5s both}
+.allIn.red{--team:#df244d}
+.allIn:before,.allIn:after{content:"";position:absolute;z-index:-1;inset:-100vmax}
+.allIn:before{background:repeating-conic-gradient(#ffd75570 0deg 2deg,transparent 2deg 9deg,#fffabb40 9deg 10deg,transparent 10deg 15deg);animation:rays 1.5s ease-out both}
+.allIn:after{background:radial-gradient(circle,transparent 0 9vmin,#ffffda 10vmin,#ffbd24a8 11vmin,transparent 13vmin);animation:shock .78s .14s ease-out both}
+.ribbon{position:absolute;left:-15%;width:130%;text-align:center;background:linear-gradient(110deg,transparent 22%,#fff8b044 43%,transparent 46%) 110% 0/210% 100%,linear-gradient(90deg,var(--team),#17132f 36% 64%,var(--team));border-block:5px solid #ffe064;box-shadow:0 0 0 4px #27122a,0 0 36px #ffba31,inset 0 0 0 3px #c87a12;animation:allInSlide 1.5s both}
+.ribbon strong{display:inline-block;font:1000 clamp(56px,12vw,148px)/1.35 Impact,"Arial Black",sans-serif;letter-spacing:.055em;transform:skewX(-11deg);color:#ffda45;background:linear-gradient(#fff 25%,#fff8af 48%,#ffbf15 49%,#ff962a 75%);background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:1px #fff1a1;filter:drop-shadow(0 4px #aa4709) drop-shadow(0 4px #08041c)}
+@keyframes allInFade{0%,100%{opacity:0}10%,78%{opacity:1}}
+@keyframes rays{from{transform:rotate(-25deg) scale(.5)}to{transform:rotate(18deg) scale(1.3)}}
+@keyframes shock{from{transform:scale(.35)}to{transform:scale(6);opacity:0}}
+@keyframes allInSlide{
+ 0%{transform:rotate(-6deg) translateX(-100%);background-position:110% 0,center}
+ 19%{transform:rotate(-6deg) translateX(3%)}
+ 27%,74%{transform:rotate(-6deg)}
+ 100%{transform:rotate(-6deg) translateX(105%);background-position:-25% 0,center}
+}
+@media(prefers-reduced-motion:reduce){.allIn,.ribbon{animation:none}.allIn:before,.allIn:after{display:none}}

@@ -191,14 +191,19 @@ function render(){
  })
  if($('#start'))$('#start').onclick=()=>act({type:'start'})
  if(s.choice!=null){
-  document.querySelectorAll('[data-candidate]:enabled').forEach(button=>button.onclick=()=>act({type:'vote',id:Number(button.dataset.candidate)}))
+  document.querySelectorAll('[data-candidate]:enabled').forEach(button=>button.onclick=()=>{
+   if(busy||!connected||!choiceTime(s))return
+   myPick=Number(button.dataset.candidate)
+   act({type:'vote',id:myPick})
+  })
   clockTick=setInterval(updateCountdown,100)
   updateCountdown()
  }
  if($('#release'))$('#release').onclick=()=>act({type:'release'})
+ if(arena)stageEffects(s)
  if(live&&lastOffer!==target+'-'+s.price){
   lastOffer=target+'-'+s.price
-  if(s.winner!==null&&remaining(s,serverNow())>8500)bidBurst()
+  if(s.winner!==null&&remaining(s,serverNow())>8500)bidBurst(s)
   lockedUntil=performance.now()+400
  }
  for(const button of document.querySelectorAll('#bid:enabled,#settle')){
