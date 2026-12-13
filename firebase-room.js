@@ -1,0 +1,134 @@
+const valid=s=>/^[A-Z2-9]{8}$/.test(s)
+let code=location.hash.slice(1).toUpperCase(),host=false,state,me=null
+let room,uid,presence,connected=false,busy=false,current
+const seat=i=>'p'+i
+window.onhashchange=()=>location.reload()
+
+async function leave(){
+ if(presence)await Promise.race([presence.remove().catch(()=>{}),new Promise(r=>setTimeout(r,700))])
+ location.replace(location.pathname)
+}
+function failure(error){
+ console.warn('Firebase',error.code||error.message)
+ const message=error.code==='auth/operation-not-allowed'?'Firebase에서 익명 로그인을 활성화해 주세요.':
+ /permission.denied/i.test(error.code||error.message)?'데이터베이스 접근이 거부됐어요. Firebase 보안 규칙을 확인하세요.':
+ error.message==='missing'?'방을 찾을 수 없어요. 코드를 확인하세요.':
+ 'Firebase 연결에 실패했어요. 네트워크와 설정을 확인하세요.'
+ panel('<h2>연결 안내</h2><p>'+message+'</p><button id="retry" class="primary wide">다시 연결</button><button class="link" id="leave">처음으로</button>')
+ $('#retry').onclick=()=>location.reload()
+ $('#leave').onclick=leave
+}
+function encodeGame(s){
+ const {names,online,taken,winner,price,...game}=s
+ return {...game,limit:names.length/s.teams.length,offer:{price,winner:winner??-1}}
+}
+function decodeGame(game,names){
+ const {offer,...s}=game
+ return {...s,names,queue:s.queue||[],log:s.log||[],price:offer.price,winner:offer.winner<0?null:offer.winner}
+}
+function display(data){
+ const g=data.game
+ const number=Number.isSafeInteger
+ if(!Array.isArray(data.names)||!Array.isArray(g?.teams)||
+    !g.teams.every(t=>number(t?.id)&&number(t.money)&&Array.isArray(t.members))||
+    !number(g.step)||!number(g.offer?.price)||!number(g.offer.winner)||
+    !Array.isArray(g.queue||[])||!Array.isArray(g.log||[])||
+    !(g.log||[]).every(entry=>number(entry?.price))){
+  failure(Error('invalid room'))
+  return
+ }
+ current=data
+ host=data.host===uid
+ state=decodeGame(data.game,data.names)
+ const owners=data.seats||{}
+ state.taken=state.names.map((_,i)=>i).filter(i=>owners[seat(i)])
+ me=state.taken.find(i=>owners[seat(i)]===uid)??null
+ state.online=state.taken.filter(i=>data.presence?.[owners[seat(i)]])
+ render()
+}
+async function connect(initial){
+ panel('<h2>경매장에 연결 중...</h2><p>방 코드 '+code+'</p><button id="leave">취소</button>')
+ $('#leave').onclick=leave
+ try{
+  for(const part of ['app','auth','database']){
+   await new Promise((resolve,reject)=>{
+    const script=document.createElement('script')
+    script.src='https://www.gstatic.com/firebasejs/11.10.0/firebase-'+part+'-compat.js'
+    script.onload=resolve
+    script.onerror=()=>reject(Error('sdk'))
+    document.head.append(script)
+   })
+  }
+  firebase.initializeApp(firebaseConfig)
+  const auth=firebase.auth()
+  await new Promise((resolve,reject)=>{
+   const stop=auth.onAuthStateChanged(()=>{stop();resolve()},reject)
+  })
+  uid=(auth.currentUser||(await auth.signInAnonymously()).user).uid
+  const db=firebase.database()
+  room=db.ref('rooms/'+code)
+  if(initial){
+   await room.set({host:uid,names:initial.names,game:encodeGame(initial),createdAt:firebase.database.ServerValue.TIMESTAMP})
+   history.replaceState(null,'','#'+code)
+  }
+  if(!(await room.once('value')).exists())throw Error('missing')
+  localStorage.setItem('lastAuction',code)
+  db.ref('.info/connected').on('value',async snap=>{
+   connected=snap.val()===true
+   if(!connected){
+    if(current)toast('재연결 중이에요. 입찰이 일시 중지됩니다.')
+    return
+   }
+   const ref=room.child('presence/'+uid).push()
+   presence=ref
+   try{
+    await ref.onDisconnect().remove()
+    if(connected&&presence===ref)await ref.set(true)
+   }catch(e){if(connected)failure(e)}
+  })
+  room.on('value',snap=>snap.exists()?display(snap.val()):failure(Error('missing')),failure)
+ }catch(e){failure(e)}
+}
+async function act(msg){
+ if(busy)return
+ if(!connected)return toast('연결을 복구한 후 다시 시도하세요.')
+ busy=true
+ try{
+  const changes={}
+  function free(i){
+   const owner=current.seats[seat(i)]
+   changes['seats/'+seat(i)]=false
+   changes['players/'+owner]=false
+  }
+  if(msg.type==='pick'){
+   changes['seats/'+seat(msg.i)]=uid
+   changes['players/'+uid]=seat(msg.i)
+  }else if(msg.type==='unpick')free(me)
+  else if(msg.type==='release'){
+   for(const i of state.taken)if(!state.online.includes(i))free(i)
+  }else if(msg.type==='bid'){
+   const index=state.teams.findIndex(t=>t.id===me)
+   const copy=structuredClone(state)
+   if(!bid(copy,me,msg.target,msg.amount))return toast('입찰 조건을 확인하세요.')
+   await room.child('game/offer').set({winner:me,price:msg.amount,base:state.price,target:msg.target,index})
+   return
+  }else if(host){
+   const expected=state
+   const result=await room.child('game').transaction(game=>{
+    if(!game)return
+    const s=decodeGame(game,expected.names)
+    if(s.phase!==expected.phase||s.queue[0]!==expected.queue[0]||s.price!==expected.price||s.winner!==expected.winner)return
+    if(msg.type==='start'&&s.phase==='ready')s.phase='live'
+    else if(msg.type==='settle'&&s.phase==='live')settle(s)
+    else return
+    return encodeGame(s)
+   },undefined,false)
+   if(!result.committed)toast('경매 상태가 변경됐어요. 다시 확인하세요.')
+   return
+  }
+  if(Object.keys(changes).length)await room.update(changes)
+ }catch(e){
+  console.warn('Firebase',e.code)
+  toast(msg.type==='bid'?'입찰가 또는 대상이 바뀌었어요. 다시 확인하세요.':'변경할 수 없어요. 현재 상태를 확인하세요.')
+ }finally{busy=false}
+}

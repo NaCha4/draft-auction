@@ -1,0 +1,5 @@
+peerjs.min.js
+peerjs-LICENSE.txt
+.firebase/
+firebase-debug.log*
+database-debug.log*

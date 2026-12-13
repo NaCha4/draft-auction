@@ -1,0 +1,44 @@
+$ErrorActionPreference='Stop'
+$base='http://127.0.0.1:9006'
+$ns='demo-auction'
+Invoke-RestMethod -Method Put -Uri "$base/.settings/rules.json?ns=$ns" -Headers @{Authorization='Bearer owner'} -ContentType application/json -InFile "$PSScriptRoot/database.rules.json"
+$room='TEST'+(Get-Random -Minimum 2222 -Maximum 9999).ToString().Replace('0','A').Replace('1','B')
+function Test-Access($user,$method,$path,$body,$allow=$true){
+ $auth=[Uri]::EscapeDataString((ConvertTo-Json -Compress @{uid=$user;token=@{sub=$user}}))
+ $url="$base/rooms/$room$path.json?ns=$ns&auth_variable_override=$auth"
+ try{
+  $null=Invoke-RestMethod -Method $method -Uri $url -Headers @{Authorization='Bearer owner'} -ContentType application/json -Body (ConvertTo-Json -Depth 12 -Compress $body)
+  if(!$allow){throw "Unexpected grant $user $method $path"}
+ }catch{
+  if($allow -or [int]$_.Exception.Response.StatusCode -notin @(401,403)){throw}
+ }
+ Write-Host "OK $user $method $path allow=$allow"
+}
+$game=@{phase='ready';teams=@(@{id=0;money=40;members=@(0)},@{id=1;money=40;members=@(1)});queue=@(2,3);limit=2;step=10;offer=@{price=0;winner=-1}}
+Test-Access admin PUT '' @{host='admin';game=$game;createdAt=1;names=@('a','b','c','d')}
+Test-Access alice PATCH '' @{'players/alice'='p0';'seats/p0'='alice'}
+Test-Access bob PATCH '' @{'players/bob'='p0';'seats/p0'='bob'} $false
+Test-Access alice PATCH '' @{'players/alice'='p1';'seats/p1'='alice'} $false
+Test-Access bob PATCH '' @{'players/bob'='p1';'seats/p1'='bob'}
+Test-Access bob PATCH '' @{'players/bob'=$false;'seats/p1'=$false}
+Test-Access bob PATCH '' @{'players/bob'='p1';'seats/p1'='bob'}
+Test-Access bob PUT /presence/bob/tab $true
+Test-Access admin PATCH '' @{'players/bob'=$false;'seats/p1'=$false} $false
+$game.phase='live'
+Test-Access alice PUT /game $game $false
+Test-Access admin PUT /game $game
+Test-Access alice PUT /game/teams/0/money 500 $false
+$bid=@{winner=0;index=0;price=10;base=0;target=2}
+Test-Access viewer PUT /game/offer $bid $false
+Test-Access alice PUT /game/offer $bid
+Test-Access bob PUT /game/offer @{winner=1;index=1;price=10;base=0;target=2} $false
+Test-Access bob PUT /game/offer @{winner=1;index=1;price=60;base=10;target=2} $false
+Test-Access bob PUT /game/offer @{winner=1;index=1;price=20;base=10;target=2}
+$game.queue=@(3)
+$game.log=@(@{player=2;id=1;price=20})
+$game.teams[1].money=20
+$game.teams[1].members=@(1,2)
+Test-Access admin PUT /game $game
+Test-Access bob PUT /game/offer @{winner=1;index=1;price=10;base=0;target=3} $false
+Test-Access alice PUT /game/offer $bid $false
+Test-Access alice PUT /game/offer @{winner=0;index=0;price=10;base=0;target=3}
