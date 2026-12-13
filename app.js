@@ -62,7 +62,7 @@ function setup(){
  <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
  <button class="primary wide">경매방 만들기</button></form>
  <button id="back" class="link">돌아가기</button>`)
- const leaders=new Set()
+ const leaders=new Set([0,1])
  const inputs=Array.from(document.querySelectorAll('.slot input'))
  const stars=Array.from(document.querySelectorAll('.slot button'))
  let fixed=true
@@ -71,10 +71,8 @@ function setup(){
   inputs.forEach((input,i)=>{
    const n=input.value.trim()
    if(n)filled++
-   else leaders.delete(i)
    const selected=leaders.has(i)
    const star=stars[i]
-   star.disabled=!n
    star.textContent=selected?'★':'☆'
    star.setAttribute('aria-pressed',String(selected))
    star.setAttribute('aria-label',(n||input.placeholder)+' 입찰자 선택')
