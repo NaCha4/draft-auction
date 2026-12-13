@@ -218,7 +218,9 @@ function render(){
   html+='<div class="grid">'+s.teams.map(t=>'<div class="team"><b>★ '+name(t.id)+'</b><br>'+gold(t.money)+'<br>'+t.members.slice(1).map(name).join(', ')+'</div>').join('')+'</div>'
  }
  if(host&&s.phase!=='done'&&s.taken.some(i=>!s.online.includes(i)))html+='<button class="link" id="release">자리를 비운 참가자 선택 해제</button>'
+ if(arena&&s.phase==='done'&&!isFinalDuel(s))html+='<button class="primary" id="seeResults">최종 결과 보기</button>'
  panel(html+'<button class="link" id="leave">나가기</button>')
+ bindResults(s)
  syncSpeech(s)
  if(arena){
   main.firstElementChild.classList.add('arenaPanel')
