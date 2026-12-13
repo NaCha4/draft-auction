@@ -91,9 +91,8 @@ function setup(){
   $('#roster').classList.toggle('free',!fixed)
   $('#laneHint').hidden=!fixed
   inputs.forEach((input,i)=>{
-   const label=fixed?lanes[Math.floor(i/2)]+' '+(i%2+1):'참가자 '+(i+1)
-   input.placeholder=fixed?'이름 '+(i%2+1):label
-   input.setAttribute('aria-label',label)
+   input.placeholder='참가자 '+(i+1)
+   input.setAttribute('aria-label',(fixed?lanes[Math.floor(i/2)]+' ':'')+input.placeholder)
   })
   update()
  }
