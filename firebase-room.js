@@ -4,10 +4,23 @@ let room,uid,presence,connected=false,busy=false,current
 let serverOffset=0
 const serverNow=()=>Date.now()+serverOffset
 const seat=i=>'p'+i
+const viewerKey=()=>'spectator-'+code
+const isViewer=()=>sessionStorage.getItem(viewerKey())==='yes'
+function viewerCount(){
+ const seated=new Set(Object.values(current.seats||{}))
+ return Object.entries(current.presence||{}).filter(([id,tabs])=>
+  !seated.has(id)&&Object.keys(tabs).some(key=>key.startsWith('watch_')&&tabs[key.slice(6)])
+ ).length
+}
+function setViewer(value){
+ if(value)sessionStorage.setItem(viewerKey(),'yes')
+ else sessionStorage.removeItem(viewerKey())
+ if(presence&&connected)presence.parent.child('watch_'+presence.key).set(value?true:null).catch(()=>toast('관전 상태를 저장하지 못했어요.'))
+}
 window.onhashchange=()=>location.reload()
 
 async function leave(){
- if(presence)await Promise.race([presence.remove().catch(()=>{}),new Promise(r=>setTimeout(r,700))])
+ if(presence)await Promise.race([presence.parent.update({[presence.key]:null,['watch_'+presence.key]:null}).catch(()=>{}),new Promise(r=>setTimeout(r,700))])
  location.replace(location.pathname)
 }
 function failure(error){
@@ -85,8 +98,9 @@ async function connect(initial){
    const ref=room.child('presence/'+uid).push()
    presence=ref
    try{
-    await ref.onDisconnect().remove()
-    if(connected&&presence===ref)await ref.set(true)
+    const watch='watch_'+ref.key
+    await Promise.all([ref.onDisconnect().remove(),ref.parent.child(watch).onDisconnect().remove()])
+    if(connected&&presence===ref)await ref.parent.update({[ref.key]:true,[watch]:isViewer()?true:null})
    }catch(e){if(connected)failure(e)}
   })
   room.on('value',snap=>snap.exists()?display(snap.val()):failure(Error('missing')),failure)
