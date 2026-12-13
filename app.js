@@ -26,8 +26,7 @@ function modal(body){
  $('#close').onclick=()=>dialog.close()
  dialog.showModal()
 }
-const rules='첫 입찰부터 10초를 세고, 더 높은 입찰이 들어올 때마다 10초로 돌아가요. 시간이 끝나면 최고가 팀에 자동 낙찰돼요. 입찰이 없으면 방장이 무입찰 배정을 선택할 수 있어요.'
-$('#help').onclick=()=>modal('<h2>경매 방법</h2><p class="left">① 롤 방을 만들고 참가자와 팀장을 정하세요.<br>② 초대 링크를 공유하고 각자 이름을 골라요. 방장도 참여할 수 있어요.<br>③ '+rules+'</p><p>같은 브라우저로 재접속하면 이전 자리를 복구해요. 방장 탭이 중단되면 복귀 후 자동 정산돼요.</p>')
+$('#help').onclick=()=>modal('<h2>참가 방법</h2><p>초대 링크나 방 코드로 입장한 뒤<br>본인 이름을 선택하세요.</p>')
 function sky(){paint($('#sky'),'sky')}
 sky();window.addEventListener('resize',sky)
 function home(){
@@ -60,10 +59,8 @@ function setup(){
  <label>최소 입찰 단위<input id="step" type="number" min="1" value="10" required></label></div>
  <div class="row" id="mode"><button type="button" id="fixed">라인 지정</button><button type="button" id="free">라인 비지정</button></div>
  <div class="row"><b id="summary" aria-live="polite"></b></div>
- <small>이름 옆의 별을 눌러 입찰자 2명을 고르세요.</small>
  <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
- <small class="left" id="laneHint">팀장 라인이 다르면 시작할 때, 다른 라인은 낙찰될 때 같은 라인의 남은 한 명이 상대 팀에 0P로 자동 배정돼요.</small>
- <small class="left">${rules}</small><button class="primary wide">경매방 만들기</button></form>
+ <button class="primary wide">경매방 만들기</button></form>
  <button id="back" class="link">돌아가기</button>`)
  const leaders=new Set()
  const inputs=Array.from(document.querySelectorAll('.slot input'))
@@ -82,14 +79,13 @@ function setup(){
    star.setAttribute('aria-pressed',String(selected))
    star.setAttribute('aria-label',(n||input.placeholder)+' 입찰자 선택')
   })
-  $('#summary').textContent='참가자 '+filled+'/10 · 입찰자 '+leaders.size+'/2'
+  $('#summary').textContent='참가자 '+filled+'/10 · ★ 입찰자 '+leaders.size+'/2'
  }
  function setMode(value){
   fixed=value
   $('#fixed').setAttribute('aria-pressed',String(fixed))
   $('#free').setAttribute('aria-pressed',String(!fixed))
   $('#roster').classList.toggle('free',!fixed)
-  $('#laneHint').hidden=!fixed
   inputs.forEach((input,i)=>{
    input.placeholder='참가자 '+(i+1)
    input.setAttribute('aria-label',(fixed?lanes[Math.floor(i/2)]+' ':'')+input.placeholder)
@@ -152,7 +148,7 @@ function render(){
  if(ready){
   html+='<p>팀당 '+s.teams[0].money+'P · '+s.names.length/s.teams.length+'인 팀</p>'
   if(me!==null)html+='<button class="link" id="unpick">이름 다시 선택</button>'
-  if(host)html+='<small>이 브라우저에서 초대 링크로 다시 들어오면 방장 권한이 유지돼요.</small><button class="primary wide" id="start" '+(s.teams.every(t=>s.online.includes(t.id))?'>경매 시작':'disabled>팀장 전원 접속 후 시작')+'</button>'
+  if(host)html+='<button class="primary wide" id="start" '+(s.teams.every(t=>s.online.includes(t.id))?'>경매 시작':'disabled>팀장 전원 접속 후 시작')+'</button>'
   else html+='<p>방장이 시작할 때까지 기다려 주세요.</p>'
  }else{
   if(live){

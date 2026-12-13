@@ -42,7 +42,7 @@ small{color:#555673}
 .pair,.slot{display:flex;align-items:center;gap:6px;min-width:0}
 .pair{margin:10px 0}
 .pair b{width:2.4em;font-size:14px}
-.free .pair b,#laneHint[hidden]{display:none}
+.free .pair b{display:none}
 .slot{flex:1;background:white;border:2px solid var(--ink);border-radius:9px;gap:0;overflow:hidden}
 .slot:focus-within{outline:3px solid #398adb}
 .slot input{margin:0;padding:9px 5px;border:0;font-size:16px;outline:none}
@@ -51,7 +51,6 @@ small{color:#555673}
 .slot button:disabled{color:#9899ad}
 .slot button[aria-pressed=true],#mode button[aria-pressed=true]{background:#ffda67}
 #roster{margin:14px 0 18px}
-#laneHint{font-weight:bold;margin-bottom:6px}
 @media(max-width:380px){.slot input{font-size:14px}.slot button{flex-basis:32px}.pair{gap:4px}}
 .fields>*{min-width:0}
 label,.left{text-align:left;display:block}
