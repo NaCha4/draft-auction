@@ -26,8 +26,8 @@ function modal(body){
  $('#close').onclick=()=>dialog.close()
  dialog.showModal()
 }
-const rules='팀장이 포인트로 입찰하고 방장이 낙찰을 확정해요. 정원이 찬 팀은 입찰할 수 없어요. 입찰이 없으면 인원이 가장 적은 팀에 0P로 배정해요. 동률이면 추첨해요.'
-$('#help').onclick=()=>modal('<h2>경매 방법</h2><p class="left">① 롤 방을 만들고 참가자와 팀장을 정하세요.<br>② 초대 링크를 공유하고 각자 이름을 골라요. 방장도 참여할 수 있어요.<br>③ '+rules+'</p><p>같은 브라우저로 재접속하면 이전 자리를 복구해요. 방장이 돌아오면 낙찰을 진행할 수 있어요.</p>')
+const rules='첫 입찰부터 10초를 세고, 더 높은 입찰이 들어올 때마다 10초로 돌아가요. 시간이 끝나면 최고가 팀에 자동 낙찰돼요. 입찰이 없으면 방장이 무입찰 배정을 선택할 수 있어요.'
+$('#help').onclick=()=>modal('<h2>경매 방법</h2><p class="left">① 롤 방을 만들고 참가자와 팀장을 정하세요.<br>② 초대 링크를 공유하고 각자 이름을 골라요. 방장도 참여할 수 있어요.<br>③ '+rules+'</p><p>같은 브라우저로 재접속하면 이전 자리를 복구해요. 방장 탭이 중단되면 복귀 후 자동 정산돼요.</p>')
 function sky(){paint($('#sky'),'sky')}
 sky();window.addEventListener('resize',sky)
 function home(){
@@ -62,7 +62,7 @@ function setup(){
  <div class="row"><b id="summary" aria-live="polite"></b></div>
  <small>이름 옆의 별을 눌러 입찰자 2명을 고르세요.</small>
  <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
- <small class="left" id="laneHint">한 명이 낙찰되면 같은 라인의 남은 한 명은 상대 팀에 0P로 자동 배정돼요.</small>
+ <small class="left" id="laneHint">팀장 라인이 다르면 시작할 때, 다른 라인은 낙찰될 때 같은 라인의 남은 한 명이 상대 팀에 0P로 자동 배정돼요.</small>
  <small class="left">${rules}</small><button class="primary wide">경매방 만들기</button></form>
  <button id="back" class="link">돌아가기</button>`)
  const leaders=new Set()
@@ -120,7 +120,25 @@ function setup(){
  }
 }
 let lastOffer,lockedUntil=0
+let clockTick,retryAt=0
+function updateCountdown(){
+ const clock=$('#countdown')
+ if(!clock)return
+ const ms=remaining(state,serverNow())
+ if(ms===null)return
+ const seconds=Math.ceil(ms/1000)
+ clock.classList.toggle('urgent',seconds<=3)
+ clock.querySelector('progress').value=ms
+ clock.querySelector('strong').textContent=ms?'자동 낙찰까지 '+seconds+'초':
+  !connected?'재연결 대기 중':current.presence?.[current.host]?'입찰 마감 · 자동 낙찰 중':'입찰 마감 · 방장 재접속 대기 중'
+ if($('#offerForm'))$('#offerForm').hidden=!ms
+ if(!ms&&host&&connected&&!busy&&Date.now()>=retryAt){
+  retryAt=Date.now()+1000
+  act({type:'expire'})
+ }
+}
 function render(){
+ clearInterval(clockTick)
  const previous=$('#amount'),focused=previous&&document.activeElement===previous
  const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
  const leader=i=>s.teams.some(t=>t.id===i)
@@ -146,11 +164,11 @@ function render(){
     html+=amt>team.money?'<p>잔액이 부족해 입찰할 수 없어요.</p>':
      '<form id="offerForm" novalidate><small>최소 '+amt+'P · '+s.step+'P 단위 · 잔액 '+team.money+'P</small><div class="row"><input id="amount" data-player="'+target+'" type="number" inputmode="numeric" aria-label="입찰 금액" placeholder="입찰 금액 (P)" min="'+amt+'" max="'+team.money+'" step="'+s.step+'" required><button class="primary" id="bid">입찰</button></div></form>'
    }
-   if(host)html+='<button class="wide" id="settle">'+(s.winner===null?'무입찰 배정':'낙찰 확정')+'</button>'
+   if(host&&s.winner===null)html+='<button class="wide" id="settle">무입찰 배정</button>'
    html+='<p><small>다음 순서 · '+(order.slice(1).map(name).join(' → ')||'마지막 경매')+'</small></p>'
   }
   html+='<div class="grid">'+s.teams.map(t=>'<div class="team"><b>★ '+name(t.id)+'</b><br>'+t.money+'P 남음<br>'+t.members.slice(1).map(name).join(', ')+'</div>').join('')+'</div>'
-  if(s.log.length)html+='<h3>낙찰 기록</h3>'+s.log.map(l=>'<p>'+name(l.player)+' → '+name(l.id)+' 팀 · '+l.price+'P'+(l.automatic?' (자동 배정)':'')+'</p>').join('')
+  if(s.log.length)html+='<h3>낙찰 및 배정 기록</h3>'+s.log.map(l=>'<p>'+name(l.player)+' → '+name(l.id)+' 팀 · '+l.price+'P'+(l.automatic?' (자동 배정)':'')+'</p>').join('')
  }
  if(host&&s.phase!=='done'&&s.taken.some(i=>!s.online.includes(i)))html+='<button class="link" id="release">자리를 비운 참가자 선택 해제</button>'
  panel(html+'<button class="link" id="leave">나가기</button>')
@@ -186,8 +204,12 @@ function render(){
   }
  }
  if($('#settle'))$('#settle').onclick=()=>{
-  if(s.winner===null&&!confirm('입찰 없이 0P로 배정할까요?'))return
-  act({type:'settle'})
+  if(confirm('입찰 없이 0P로 배정할까요?'))act({type:'pass'})
+ }
+ if(live&&s.winner!==null){
+  $('.info').insertAdjacentHTML('beforeend','<div id="countdown"><strong></strong><progress aria-label="낙찰까지 남은 시간" max="'+bidWindow+'"></progress></div>')
+  clockTick=setInterval(updateCountdown,100)
+  updateCountdown()
  }
 }
 if(valid(code))connect()

@@ -1,6 +1,15 @@
-const {createRoom,createLolRoom,eligible,bid,settle,auctionOrder}=require('./auction.js')
+const {createRoom,createLolRoom,eligible,bid,settle,auctionOrder,startAuction,remaining}=require('./auction.js')
 const assert=require('node:assert/strict')
 const roster=Array.from({length:10},(_,i)=>'선수'+i)
+const timed={phase:'live',winner:null}
+assert.equal(remaining(timed,0),null)
+timed.winner=0
+timed.bidAt=1000
+assert.equal(remaining(timed,1000),10000)
+assert.equal(remaining(timed,10500),500)
+timed.bidAt=10500
+assert.equal(remaining(timed,11000),9500)
+assert.equal(remaining(timed,20500),0)
 for(const fixed of [true,false]){
  const room=createLolRoom(roster,[0,1],100,10,fixed)
  room.queue=[5,2,3,6,7,4,8,9]
@@ -21,7 +30,14 @@ assert.throws(()=>createLolRoom(roster.slice(1),[0,1],100,10,true))
 for(const fixed of [true,false])for(let a=0;a<9;a++)for(let b=a+1;b<10;b++){
  const s=createLolRoom(roster,[a,b],100,10,fixed)
  assert.equal(s.queue.length,8)
- s.phase='live'
+ startAuction(s)
+ const split=fixed&&Math.floor(a/2)!==Math.floor(b/2)
+ assert.equal(s.queue.length,split?6:8)
+ assert.equal(auctionOrder(s).length,fixed?(split?3:4):8)
+ assert.deepEqual(s.teams[0].members,split?[a,b^1]:[a])
+ assert.deepEqual(s.teams[1].members,split?[b,a^1]:[b])
+ assert(s.log.every(entry=>entry.price===0&&entry.automatic))
+ assert(s.teams.every(t=>t.money===100))
  while(s.queue.length){
   const choices=s.teams.filter(t=>eligible(s,t))
   assert(choices.length)
@@ -31,7 +47,7 @@ for(const fixed of [true,false])for(let a=0;a<9;a++)for(let b=a+1;b<10;b++){
  assert.equal(s.phase,'done')
  assert.equal(s.log.length,8)
  assert.equal(new Set(s.log.map(l=>l.player)).size,8)
- assert.equal(s.log.filter(l=>l.automatic).length,fixed?(Math.floor(a/2)===Math.floor(b/2)?4:3):0)
+ assert.equal(s.log.filter(l=>l.automatic).length,fixed?(split?5:4):0)
  for(const team of s.teams){
   assert.equal(team.members.length,5)
   if(fixed)assert.equal(new Set(team.members.map(i=>Math.floor(i/2))).size,5)

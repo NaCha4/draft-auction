@@ -28,18 +28,27 @@ $game.phase='live'
 Test-Access alice PUT /game $game $false
 Test-Access admin PUT /game $game
 Test-Access alice PUT /game/teams/0/money 500 $false
+$stamp=@{'.sv'='timestamp'}
 $bid=@{winner=0;index=0;price=10;base=0;target=2}
+Test-Access alice PUT /game/offer $bid $false
+$bid.at=$stamp
 Test-Access viewer PUT /game/offer $bid $false
 Test-Access alice PUT /game/offer $bid
-Test-Access bob PUT /game/offer @{winner=1;index=1;price=10;base=0;target=2} $false
-Test-Access bob PUT /game/offer @{winner=1;index=1;price=60;base=10;target=2} $false
-Test-Access bob PUT /game/offer @{winner=1;index=1;price=25;base=10;target=2} $false
-Test-Access bob PUT /game/offer @{winner=1;index=1;price=40;base=10;target=2}
+Start-Sleep -Seconds 4
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=10;base=0;target=2} $false
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=60;base=10;target=2} $false
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=25;base=10;target=2} $false
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=30;base=10;target=2}
 $game.queue=@(3)
-$game.log=@(@{player=2;id=1;price=40})
-$game.teams[1].money=0
+$game.log=@(@{player=2;id=1;price=30})
+$game.teams[1].money=10
 $game.teams[1].members=@(1,2)
+Test-Access admin PUT /game $game $false
+Start-Sleep -Seconds 7
+Test-Access admin PUT /game $game $false
+Start-Sleep -Seconds 4
+Test-Access alice PUT /game/offer @{at=$stamp;winner=0;index=0;price=40;base=30;target=2} $false
 Test-Access admin PUT /game $game
-Test-Access bob PUT /game/offer @{winner=1;index=1;price=10;base=0;target=3} $false
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=10;base=0;target=3} $false
 Test-Access alice PUT /game/offer $bid $false
-Test-Access alice PUT /game/offer @{winner=0;index=0;price=10;base=0;target=3}
+Test-Access alice PUT /game/offer @{at=$stamp;winner=0;index=0;price=10;base=0;target=3}

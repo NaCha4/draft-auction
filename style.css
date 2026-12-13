@@ -1,3 +1,6 @@
+#countdown{margin:10px auto 2px;color:#2055ad}
+#countdown.urgent{color:#b02b43}
+#countdown progress{display:block;width:100%;height:16px;margin-top:6px;accent-color:currentColor}
 @font-face{font-family:pixel;src:url(Galmuri11.woff2)}
 @font-face{font-family:pixel;font-weight:bold;src:url(Galmuri11-Bold.woff2)}
 *{box-sizing:border-box}

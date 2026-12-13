@@ -1,6 +1,8 @@
 const valid=s=>/^[A-Z2-9]{8}$/.test(s)
 let code=location.hash.slice(1).toUpperCase(),host=false,state,me=null
 let room,uid,presence,connected=false,busy=false,current
+let serverOffset=0
+const serverNow=()=>Date.now()+serverOffset
 const seat=i=>'p'+i
 window.onhashchange=()=>location.reload()
 
@@ -19,12 +21,12 @@ function failure(error){
  $('#leave').onclick=leave
 }
 function encodeGame(s){
- const {names,online,taken,winner,price,...game}=s
+ const {names,online,taken,winner,price,bidAt,...game}=s
  return {...game,limit:names.length/s.teams.length,offer:{price,winner:winner??-1}}
 }
 function decodeGame(game,names){
  const {offer,...s}=game
- return {...s,names,queue:s.queue||[],log:s.log||[],price:offer.price,winner:offer.winner<0?null:offer.winner}
+ return {...s,names,queue:s.queue||[],log:s.log||[],price:offer.price,bidAt:offer.at,winner:offer.winner<0?null:offer.winner}
 }
 function display(data){
  const g=data.game
@@ -66,6 +68,7 @@ async function connect(initial){
   })
   uid=(auth.currentUser||(await auth.signInAnonymously()).user).uid
   const db=firebase.database()
+  db.ref('.info/serverTimeOffset').on('value',snap=>serverOffset=snap.val()||0)
   room=db.ref('rooms/'+code)
   if(initial){
    await room.set({host:uid,names:initial.names,game:encodeGame(initial),createdAt:firebase.database.ServerValue.TIMESTAMP})
@@ -107,10 +110,11 @@ async function act(msg){
   else if(msg.type==='release'){
    for(const i of state.taken)if(!state.online.includes(i))free(i)
   }else if(msg.type==='bid'){
+   if(remaining(state,serverNow())===0)return toast('입찰이 마감됐어요.')
    const index=state.teams.findIndex(t=>t.id===me)
    const copy=structuredClone(state)
    if(!bid(copy,me,msg.target,msg.amount))return toast('입찰 조건을 확인하세요.')
-   await room.child('game/offer').set({winner:me,price:msg.amount,base:state.price,target:msg.target,index})
+   await room.child('game/offer').set({winner:me,price:msg.amount,base:state.price,target:msg.target,index,at:firebase.database.ServerValue.TIMESTAMP})
    return
   }else if(host){
    const expected=state
@@ -118,17 +122,19 @@ async function act(msg){
     if(!game)return
     const s=decodeGame(game,expected.names)
     if(s.phase!==expected.phase||s.queue[0]!==expected.queue[0]||s.price!==expected.price||s.winner!==expected.winner)return
-    if(msg.type==='start'&&s.phase==='ready')s.phase='live'
-    else if(msg.type==='settle'&&s.phase==='live')settle(s)
+    if(msg.type==='start'&&s.phase==='ready')startAuction(s)
+    else if(msg.type==='pass'&&s.phase==='live'&&s.winner===null)settle(s)
+    else if(msg.type==='expire'&&s.bidAt===expected.bidAt&&remaining(s,serverNow())===0)settle(s)
     else return
     return encodeGame(s)
    },undefined,false)
-   if(!result.committed)toast('경매 상태가 변경됐어요. 다시 확인하세요.')
+   if(!result.committed&&msg.type!=='expire')toast('경매 상태가 변경됐어요. 다시 확인하세요.')
    return
   }
   if(Object.keys(changes).length)await room.update(changes)
  }catch(e){
   console.warn('Firebase',e.code)
+  if(msg.type==='expire')return
   toast(msg.type==='bid'?'입찰가 또는 대상이 바뀌었어요. 다시 확인하세요.':'변경할 수 없어요. 현재 상태를 확인하세요.')
  }finally{busy=false}
 }
