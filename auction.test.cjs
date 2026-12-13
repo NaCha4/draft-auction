@@ -1,6 +1,21 @@
-const {createRoom,createLolRoom,eligible,bid,settle}=require('./auction.js')
+const {createRoom,createLolRoom,eligible,bid,settle,auctionOrder}=require('./auction.js')
 const assert=require('node:assert/strict')
 const roster=Array.from({length:10},(_,i)=>'선수'+i)
+for(const fixed of [true,false]){
+ const room=createLolRoom(roster,[0,1],100,10,fixed)
+ room.queue=[5,2,3,6,7,4,8,9]
+ room.phase='live'
+ assert.equal(auctionOrder(room).length,fixed?4:8)
+ assert(!bid(room,0,5,25))
+ assert(bid(room,0,5,30))
+ assert(bid(room,1,5,100))
+ settle(room)
+ assert.deepEqual(room.log[0],{player:5,id:1,price:100})
+ assert.equal(room.teams[1].money,0)
+ assert.equal(room.teams[0].money,100)
+ assert.equal(room.queue.includes(4),!fixed)
+ if(fixed)assert.deepEqual(room.log[1],{player:4,id:0,price:0,automatic:true})
+}
 for(const ids of [[],[1],[1,1],[1,2,3],[1,10]])assert.throws(()=>createLolRoom(roster,ids,100,10,true))
 assert.throws(()=>createLolRoom(roster.slice(1),[0,1],100,10,true))
 for(const fixed of [true,false])for(let a=0;a<9;a++)for(let b=a+1;b<10;b++){
@@ -14,6 +29,9 @@ for(const fixed of [true,false])for(let a=0;a<9;a++)for(let b=a+1;b<10;b++){
   settle(s)
  }
  assert.equal(s.phase,'done')
+ assert.equal(s.log.length,8)
+ assert.equal(new Set(s.log.map(l=>l.player)).size,8)
+ assert.equal(s.log.filter(l=>l.automatic).length,fixed?(Math.floor(a/2)===Math.floor(b/2)?4:3):0)
  for(const team of s.teams){
   assert.equal(team.members.length,5)
   if(fixed)assert.equal(new Set(team.members.map(i=>Math.floor(i/2))).size,5)

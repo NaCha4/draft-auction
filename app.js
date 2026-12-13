@@ -57,12 +57,12 @@ function setup(){
  <div class="row"><strong>참가자 10명 · 5 대 5</strong></div>
  <div class="fields">
  <label>팀당 포인트<input id="budget" type="number" min="1" max="1000000" value="1000" required></label>
- <label>입찰 단위<input id="step" type="number" min="1" value="10" required></label></div>
+ <label>최소 입찰 단위<input id="step" type="number" min="1" value="10" required></label></div>
  <div class="row" id="mode"><button type="button" id="fixed">라인 지정</button><button type="button" id="free">라인 비지정</button></div>
  <div class="row"><b id="summary" aria-live="polite"></b></div>
  <small>이름 옆의 별을 눌러 입찰자 2명을 고르세요.</small>
  <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
- <small class="left" id="laneHint">각 팀에는 라인별로 한 명씩 배정돼요.</small>
+ <small class="left" id="laneHint">한 명이 낙찰되면 같은 라인의 남은 한 명은 상대 팀에 0P로 자동 배정돼요.</small>
  <small class="left">${rules}</small><button class="primary wide">경매방 만들기</button></form>
  <button id="back" class="link">돌아가기</button>`)
  const leaders=new Set()
@@ -122,6 +122,7 @@ function setup(){
 }
 let lastOffer,lockedUntil=0
 function render(){
+ const previous=$('#amount'),focused=previous&&document.activeElement===previous
  const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
  const leader=i=>s.teams.some(t=>t.id===i)
  const ready=s.phase==='ready',live=s.phase==='live',target=s.queue[0]
@@ -138,16 +139,19 @@ function render(){
   else html+='<p>방장이 시작할 때까지 기다려 주세요.</p>'
  }else{
   if(live){
-   html+='<div class="info">경매 대상 · '+(s.log.length+1)+' / '+(s.queue.length+s.log.length)+'<div class="big">'+name(target)+'</div>'+(s.winner===null?'첫 입찰 대기 중':name(s.winner)+' 팀 · '+s.price+'P')+'</div>'
+   const order=auctionOrder(s),completed=s.log.filter(l=>!l.automatic).length
+   html+='<div class="info">경매 대상 · '+(completed+1)+' / '+(order.length+completed)+'<div class="big">'+name(target)+'</div>'+(s.winner===null?'첫 입찰 대기 중':name(s.winner)+' 팀 · '+s.price+'P')+'</div>'
+   if(s.fixedLanes&&s.queue.includes(target^1))html+='<p><small>'+name(target^1)+' → 상대 팀 자동 배정 · 0P</small></p>'
    if(team&&eligible(s,team)&&s.winner!==me){
     const amt=s.price+s.step
-    html+='<div class="row"><button id="bid" class="primary" '+(amt>team.money?'disabled':'')+'>'+amt+'P 입찰</button><button id="more" '+(amt+4*s.step>team.money?'disabled':'')+'>'+(amt+4*s.step)+'P 입찰</button></div>'
+    html+=amt>team.money?'<p>잔액이 부족해 입찰할 수 없어요.</p>':
+     '<form id="offerForm" novalidate><small>최소 '+amt+'P · '+s.step+'P 단위 · 잔액 '+team.money+'P</small><div class="row"><input id="amount" data-player="'+target+'" type="number" inputmode="numeric" aria-label="입찰 금액" placeholder="입찰 금액 (P)" min="'+amt+'" max="'+team.money+'" step="'+s.step+'" required><button class="primary" id="bid">입찰</button></div></form>'
    }
    if(host)html+='<button class="wide" id="settle">'+(s.winner===null?'무입찰 배정':'낙찰 확정')+'</button>'
-   html+='<p><small>다음 순서 · '+(s.queue.slice(1).map(name).join(' → ')||'마지막 경매')+'</small></p>'
+   html+='<p><small>다음 순서 · '+(order.slice(1).map(name).join(' → ')||'마지막 경매')+'</small></p>'
   }
   html+='<div class="grid">'+s.teams.map(t=>'<div class="team"><b>★ '+name(t.id)+'</b><br>'+t.money+'P 남음<br>'+t.members.slice(1).map(name).join(', ')+'</div>').join('')+'</div>'
-  if(s.log.length)html+='<h3>낙찰 기록</h3>'+s.log.map(l=>'<p>'+name(l.player)+' → '+name(l.id)+' 팀 · '+l.price+'P</p>').join('')
+  if(s.log.length)html+='<h3>낙찰 기록</h3>'+s.log.map(l=>'<p>'+name(l.player)+' → '+name(l.id)+' 팀 · '+l.price+'P'+(l.automatic?' (자동 배정)':'')+'</p>').join('')
  }
  if(host&&s.phase!=='done'&&s.taken.some(i=>!s.online.includes(i)))html+='<button class="link" id="release">자리를 비운 참가자 선택 해제</button>'
  panel(html+'<button class="link" id="leave">나가기</button>')
@@ -164,13 +168,23 @@ function render(){
   lastOffer=target+'-'+s.price
   lockedUntil=performance.now()+400
  }
- for(const button of document.querySelectorAll('#bid:enabled,#more:enabled,#settle')){
+ for(const button of document.querySelectorAll('#bid:enabled,#settle')){
   button.disabled=true
   setTimeout(()=>button.disabled=false,Math.max(0,lockedUntil-performance.now()))
  }
- if($('#bid'))for(const [sel,n] of [['#bid',1],['#more',5]]){
-  const amount=s.price+s.step*n
-  $(sel).onclick=()=>act({type:'bid',target,amount})
+ if($('#offerForm')){
+  const input=$('#amount')
+  if(previous?.dataset.player===String(target)){
+   input.value=previous.value
+   if(focused)input.focus({preventScroll:true})
+  }
+  $('#offerForm').onsubmit=e=>{
+   e.preventDefault()
+   const amount=input.valueAsNumber
+   if(!Number.isSafeInteger(amount)||amount<s.price+s.step||amount%s.step)return toast((s.price+s.step)+'P 이상, '+s.step+'P 단위로 입력하세요.')
+   if(amount>team.money)return toast('남은 포인트를 초과했어요.')
+   act({type:'bid',target,amount})
+  }
  }
  if($('#settle'))$('#settle').onclick=()=>{
   if(s.winner===null&&!confirm('입찰 없이 0P로 배정할까요?'))return

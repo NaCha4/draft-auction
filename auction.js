@@ -27,6 +27,16 @@ function bid(s,id,target,amount){
  s.winner=id
  return true
 }
+function auctionOrder(s){
+ if(!s.fixedLanes)return s.queue
+ const seen=new Set()
+ return s.queue.filter(i=>{
+  const lane=Math.floor(i/2)
+  if(seen.has(lane))return false
+  seen.add(lane)
+  return true
+ })
+}
 function settle(s){
  if(s.phase!=='live')return
  const choices=s.teams.filter(t=>eligible(s,t))
@@ -36,9 +46,20 @@ function settle(s){
  const player=s.queue.shift()
  team.members.push(player)
  team.money-=s.price
+ // Keep the actual sale first in the log for Firebase settlement validation.
+ if(s.fixedLanes){
+  const other=player^1
+  const index=s.queue.indexOf(other)
+  if(index!==-1){
+   const opponent=s.teams.find(t=>t.id!==team.id)
+   s.queue.splice(index,1)
+   opponent.members.push(other)
+   s.log.unshift({player:other,id:opponent.id,price:0,automatic:true})
+  }
+ }
  s.log.unshift({player,id:team.id,price:s.price})
  s.price=0
  s.winner=null
  if(!s.queue.length)s.phase='done'
 }
-if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,eligible,bid,settle}
+if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,eligible,bid,settle,auctionOrder}

@@ -33,10 +33,11 @@ Test-Access viewer PUT /game/offer $bid $false
 Test-Access alice PUT /game/offer $bid
 Test-Access bob PUT /game/offer @{winner=1;index=1;price=10;base=0;target=2} $false
 Test-Access bob PUT /game/offer @{winner=1;index=1;price=60;base=10;target=2} $false
-Test-Access bob PUT /game/offer @{winner=1;index=1;price=20;base=10;target=2}
+Test-Access bob PUT /game/offer @{winner=1;index=1;price=25;base=10;target=2} $false
+Test-Access bob PUT /game/offer @{winner=1;index=1;price=40;base=10;target=2}
 $game.queue=@(3)
-$game.log=@(@{player=2;id=1;price=20})
-$game.teams[1].money=20
+$game.log=@(@{player=2;id=1;price=40})
+$game.teams[1].money=0
 $game.teams[1].members=@(1,2)
 Test-Access admin PUT /game $game
 Test-Access bob PUT /game/offer @{winner=1;index=1;price=10;base=0;target=3} $false
