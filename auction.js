@@ -69,10 +69,11 @@ function eligible(s,t){
  return t.members.length<s.names.length/s.teams.length &&
   (!s.fixedLanes||!t.members.some(i=>Math.floor(i/2)===Math.floor(s.queue[0]/2)))
 }
+function minimumBid(s){return Math.max(s.step,s.price+1)}
 function bid(s,id,target,amount){
  const team=s.teams.find(t=>t.id===id)
  if(s.phase!=='live'||s.choice!=null||s.queue[0]!==target||!team||!eligible(s,team)||s.winner===id||
- !Number.isSafeInteger(amount)||amount<s.price+s.step||amount%s.step||amount>team.money)return false
+ !Number.isSafeInteger(amount)||amount<minimumBid(s)||amount>team.money)return false
  s.price=amount
  s.winner=id
  return true

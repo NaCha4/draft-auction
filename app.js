@@ -9,10 +9,12 @@ function soundIcon(){
  $('#sound').setAttribute('aria-pressed',sound)
 }
 soundIcon()
-$('#sound').onclick=()=>{sound=!sound;soundIcon()}
+$('#sound').onclick=()=>{sound=!sound;soundIcon();if(!sound)stopMusic()}
 document.addEventListener('click',e=>{
  if(!sound||!e.target.closest('button')||!window.AudioContext)return
  audio??=new AudioContext()
+ if(audio.state!=='running')audio.resume().then(syncMusic)
+ else syncMusic()
  let o=audio.createOscillator(),v=audio.createGain()
  o.type='square';o.frequency.value=660;v.gain.value=.035
  o.connect(v).connect(audio.destination);o.start();o.stop(audio.currentTime+.055)
@@ -56,7 +58,7 @@ function setup(){
  <div class="row"><strong>참가자 10명 · 5 대 5</strong></div>
  <div class="fields">
  <label>팀당 포인트<input id="budget" type="number" min="1" max="1000000" value="1000" required></label>
- <label>최소 입찰 단위<input id="step" type="number" min="1" value="10" required></label></div>
+ <label>최소 시작가<input id="step" type="number" min="1" value="10" required></label></div>
  <div class="row" id="mode"><button type="button" id="fixed">라인 지정</button><button type="button" id="free">라인 비지정</button></div>
  <div class="row"><b id="summary" aria-live="polite"></b></div>
  <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
@@ -107,7 +109,7 @@ function setup(){
   if(names.some(n=>!n)||new Set(names).size!==10)return toast('서로 다른 이름 10개를 입력하세요.')
   if(leaders.size!==2)return toast('별을 눌러 입찰자 2명을 선택하세요.')
   const budget=+$('#budget').value,step=+$('#step').value
-  if(step>budget)return toast('입찰 단위가 예산보다 커요.')
+  if(step>budget)return toast('시작가가 예산보다 커요.')
   state=createLolRoom(names,[...leaders],budget,step,fixed)
   code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
   connect(state)
@@ -119,18 +121,19 @@ function updateCountdown(){
  const clock=$('#countdown')
  if(!clock)return
  const choosing=state.choice!=null
- const ms=choosing?(bothVoted(state)?0:choiceTime(state)):remaining(state,serverNow())
+ const ms=state.reveal?Math.max(0,state.reveal.at+2000-serverNow()):
+  choosing?(bothVoted(state)?0:choiceTime(state)):remaining(state,serverNow())
  if(ms===null)return
  const seconds=Math.ceil(ms/1000)
- clock.classList.toggle('urgent',seconds<=3)
+ clock.classList.toggle('urgent',!state.reveal&&seconds<=3)
  clock.querySelector('progress').value=ms
  clock.querySelector('strong').textContent=ms?seconds+'초':
   !connected?'재연결 대기 중':!current.presence?.[current.host]?'방장 재접속 대기 중':choosing?'선택 마감':'자동 낙찰 중'
  if(choosing&&!ms)document.querySelectorAll('[data-candidate]').forEach(button=>button.disabled=true)
  if($('#offerForm'))$('#offerForm').hidden=!ms
  if(!ms&&host&&connected&&!busy&&Date.now()>=retryAt){
-  retryAt=Date.now()+1000
-  act({type:choosing?'resolve':'expire'})
+  retryAt=Date.now()+300
+  act({type:state.reveal?'resolve':choosing?'reveal':'expire'})
  }
 }
 function render(){
@@ -147,7 +150,7 @@ function render(){
   if(!ready)html+='<details class="joinLate"><summary>참가자 선택</summary>'
   html+='<h3 style="margin-top:18px">'+(me===null&&!watching?'이름 또는 관전자를 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" '+(me!==null||s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'
   html+='<button id="watch" class="wide '+(watching?'selected':'')+'" style="margin:0 0 16px;font-size:18px" aria-pressed="'+watching+'">'+eye+' 관전자 '+viewers+'명'+(watching?' ✓':'')+'</button>'
-  html+='<small>★ 입찰자(팀장) · ✓ 접속 중 · 입찰 단위 '+gold(s.step)+'</small>'
+  html+='<small>★ 입찰자(팀장) · ✓ 접속 중 · 최소 시작가 '+gold(s.step)+'</small>'
   if(!ready)html+='</details>'
  }
  if(ready){
@@ -196,6 +199,7 @@ function render(){
  if($('#release'))$('#release').onclick=()=>act({type:'release'})
  if(live&&lastOffer!==target+'-'+s.price){
   lastOffer=target+'-'+s.price
+  if(s.winner!==null&&remaining(s,serverNow())>8500)bidBurst()
   lockedUntil=performance.now()+400
  }
  for(const button of document.querySelectorAll('#bid:enabled,#settle')){
@@ -211,7 +215,7 @@ function render(){
   $('#offerForm').onsubmit=e=>{
    e.preventDefault()
    const amount=input.valueAsNumber
-   if(!Number.isSafeInteger(amount)||amount<s.price+s.step||amount%s.step)return toast((s.price+s.step)+' 이상, '+s.step+' 단위로 입력하세요.')
+   if(!Number.isSafeInteger(amount)||amount<minimumBid(s))return toast(minimumBid(s)+' 이상의 정수를 입력하세요.')
    if(amount>team.money)return toast('잔액을 초과했어요.')
    act({type:'bid',target,amount})
   }
@@ -219,6 +223,7 @@ function render(){
  if($('#settle'))$('#settle').onclick=()=>{
   if(confirm('입찰 없이 무료로 배정할까요?'))act({type:'pass'})
  }
+ syncMusic()
  if(live&&s.winner!==null){
   $('.info').insertAdjacentHTML('beforeend','<div id="countdown"><strong></strong><progress aria-label="낙찰까지 남은 시간" max="'+bidWindow+'"></progress></div>')
   clockTick=setInterval(updateCountdown,100)

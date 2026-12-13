@@ -35,7 +35,7 @@ function failure(error){
 }
 function encodeGame(s){
  const {names,online,taken,winner,price,bidAt,...game}=s
- if(game.choice!=null)game.choiceAt=firebase.database.ServerValue.TIMESTAMP
+ if(game.choice!=null&&game.choiceAt==null)game.choiceAt=firebase.database.ServerValue.TIMESTAMP
  return {...game,limit:names.length/s.teams.length,offer:{price,winner:winner??-1}}
 }
 function decodeGame(game,names){
@@ -149,8 +149,8 @@ async function act(msg){
   }else if(host){
    const expected=state
    let picks
-   if(msg.type==='resolve'){
-    if(expected.choice==null||(!bothVoted(expected)&&choiceTime(expected)>0))return
+   if(msg.type==='reveal'){
+    if(expected.choice==null||expected.reveal||(!bothVoted(expected)&&choiceTime(expected)>0))return
     const ballots=(await room.root.child('ballots/'+code+'/'+roundKey(expected)).get()).val()||{}
     const random=crypto.getRandomValues(new Uint8Array(2))
     picks=[0,1].map(i=>ballots[i]??[expected.queue[0],expected.choice][random[i]%2])
@@ -160,21 +160,25 @@ async function act(msg){
     const s=decodeGame(game,expected.names)
     if(s.phase!==expected.phase||s.queue[0]!==expected.queue[0]||s.price!==expected.price||s.winner!==expected.winner)return
     if(msg.type==='start'&&s.phase==='ready')startAuction(s)
-    else if(msg.type==='resolve'&&s.choice===expected.choice&&s.choiceAt===expected.choiceAt){
-     if(!resolveLane(s,picks))return
+    else if(msg.type==='reveal'&&!s.reveal&&s.choice===expected.choice&&s.choiceAt===expected.choiceAt){
+     s.reveal={picks,at:firebase.database.ServerValue.TIMESTAMP}
+    }
+    else if(msg.type==='resolve'&&s.reveal&&s.reveal.at===expected.reveal?.at&&serverNow()>=s.reveal.at+2000){
+     if(!resolveLane(s,s.reveal.picks))return
+     delete s.reveal
     }
     else if(msg.type==='pass'&&s.phase==='live'&&s.choice==null&&s.winner===null)settle(s)
     else if(msg.type==='expire'&&s.bidAt===expected.bidAt&&remaining(s,serverNow())===0)settle(s)
     else return
     return encodeGame(s)
    },undefined,false)
-   if(!result.committed&&msg.type!=='expire')toast('경매 상태가 변경됐어요. 다시 확인하세요.')
+   if(!result.committed&&msg.type==='start')toast('경매 상태가 변경됐어요. 다시 확인하세요.')
    return
   }
   if(Object.keys(changes).length)await room.update(changes)
  }catch(e){
   console.warn('Firebase',e.code)
-  if(msg.type==='expire'||msg.type==='resolve')return
+  if(['expire','resolve','reveal'].includes(msg.type))return
   toast(msg.type==='bid'?'입찰가 또는 대상이 바뀌었어요. 다시 확인하세요.':'변경할 수 없어요. 현재 상태를 확인하세요.')
  }finally{busy=false}
 }

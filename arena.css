@@ -109,3 +109,14 @@ main:has(.arenaPanel){grid-template-columns:minmax(0,1fr);padding:76px 16px 48px
  .finish{grid-column:1/-1;display:flex;align-items:center;justify-content:center;font-size:17px}
  .finish span{font-size:25px;-webkit-text-stroke:1px var(--ink)}
 }
+.candidates .showcase{grid-column:auto;grid-row:auto}
+.candidates .showcase:has(.pickBadge){opacity:1;outline:3px solid #ffac14}
+.pickBadge{display:block;background:#2754ac;color:white;border:2px solid var(--ink);border-radius:7px;padding:4px;margin:5px auto 0;font-size:14px;line-height:1.2;animation:stamp .32s ease-out}
+.pickBadge.side1{background:#a52d51}
+@keyframes stamp{from{transform:scale(1.35) rotate(-7deg);opacity:0}75%{transform:scale(.94)}}
+.bidBurst{position:fixed;pointer-events:none;z-index:1000;width:0;height:0}
+.bidBurst span{position:absolute;left:-11px;top:-11px;font-size:22px;color:#fff8a6;text-shadow:0 0 4px #ff8200,0 0 8px #ffbf00}
+.bidBurst .coin{width:23px;height:23px}
+.bidBurst:before{content:"";position:absolute;inset:-44px;border:4px solid #fff7b9;border-radius:50%;box-shadow:0 0 18px #ffb000,inset 0 0 18px #ffb000;animation:goldRing .46s ease-out forwards}
+@keyframes goldRing{from{transform:scale(.5)}to{transform:scale(2.3);opacity:0}}
+@media(prefers-reduced-motion:reduce){.pickBadge{animation:none}}

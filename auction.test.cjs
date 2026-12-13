@@ -15,7 +15,9 @@ for(const fixed of [true,false]){
  room.queue=[5,2,3,6,7,4,8,9]
  room.phase='live'
  assert.equal(auctionOrder(room).length,fixed?4:8)
- assert(!bid(room,0,5,25))
+ assert(!bid(room,0,5,9))
+ assert(bid(room,0,5,25))
+ assert(bid(room,1,5,26))
  assert(bid(room,0,5,30))
  assert(bid(room,1,5,100))
  settle(room)
@@ -76,7 +78,7 @@ for(let n=4;n<=20;n++)for(let k=2;k<=n/2;k++){
  assert(!bid(s,0,first,10))
  s.phase='live'
  assert(!bid(s,k,first,10))
- assert(!bid(s,0,first,11))
+ assert(!bid(s,0,first,10.5))
  assert(!bid(s,0,first,110))
  assert(bid(s,0,first,10))
  assert(!bid(s,1,first,10))

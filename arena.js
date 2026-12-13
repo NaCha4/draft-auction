@@ -74,10 +74,10 @@ function portrait(i){
 function bidControls(s,team,host){
  let ui=''
  if(team&&eligible(s,team)&&s.winner!==me){
-  const min=s.price+s.step
+  const min=minimumBid(s)
   ui=min>team.money?'<small>잔액 부족</small>':
-   `<form id="offerForm" novalidate><small>최소 ${gold(min)} · 단위 ${gold(s.step)}</small>
-    <div class="bidEntry"><label>${coin}<input id="amount" data-player="${s.queue[0]}" type="number" inputmode="numeric" aria-label="입찰 금액" placeholder="입찰 금액" min="${min}" max="${team.money}" step="${s.step}" required></label>
+   `<form id="offerForm" novalidate><small>최소 ${gold(min)}</small>
+    <div class="bidEntry"><label>${coin}<input id="amount" data-player="${s.queue[0]}" type="number" inputmode="numeric" aria-label="입찰 금액" placeholder="입찰 금액" min="${min}" max="${team.money}" step="1" required></label>
     <button class="primary" id="bid">입찰</button></div></form>`
  }
  if(host&&s.winner===null)ui+='<button class="link" id="settle">무입찰 배정</button>'
@@ -106,13 +106,15 @@ function laneArena(s,team,host,viewers){
  const pool=pending.map(i=>`<div class="reserve" data-card="${i}">${portrait(i)}<span><small>${lanes[laneOf(i)]}</small>${nick(i)}</span></div>`).join('')
  const side=s.teams.indexOf(team)
  const votes=choosing?votesFor(s):{}
- const canPick=side>=0&&!votes[side]
+ const picks=s.reveal?.picks
+ const canPick=!picks&&side>=0&&!votes[side]
+ const badges=i=>picks?s.teams.map((t,j)=>picks[j]===i?`<span class="pickBadge side${j}">★ ${nick(t.id)}</span>`:'').join(''):''
  const stage=choosing?`<section class="duel">
-   <strong class="classTag">${roleGlyph(laneOf(target))} ${lanes[laneOf(target)]} · ${side<0?'선택 중':canPick?'선수 선택':'선택 완료'}</strong>
+   <strong class="classTag">${roleGlyph(laneOf(target))} ${lanes[laneOf(target)]} · ${picks?'선택 결과':side<0?'선택 중':canPick?'선수 선택':'선택 완료'}</strong>
    <div class="candidates">${[target,s.choice].map(i=>`<button type="button" class="showcase" data-candidate="${i}" ${canPick?'':'disabled'}>
-    <span class="sprite">${portrait(i)}</span><span class="fighter">${nick(i)}</span></button>`).join('')}</div>
-   <div id="countdown"><strong></strong><progress aria-label="선택 시간" max="10000"></progress></div>
-   <small>선택 ${Number(!!votes[0])+Number(!!votes[1])}/2 · 미선택 시 랜덤</small>
+    <span class="sprite">${portrait(i)}</span><span class="fighter">${nick(i)}</span>${badges(i)}</button>`).join('')}</div>
+   <div id="countdown"><strong></strong><progress aria-label="남은 시간" max="${picks?2000:10000}"></progress></div>
+   <small>${picks?(picks[0]===picks[1]?'경매 시작':'팀 배정'):'선택 '+(Number(!!votes[0])+Number(!!votes[1]))+'/2 · 미선택 시 랜덤'}</small>
   </section>`:live?`<div class="info">
    <div class="showcase" data-current="${target}"><div class="sprite">${portrait(target)}</div>
     <div><strong class="classTag">${roleGlyph(laneOf(target))}${lanes[laneOf(target)]} · 경매 중</strong>
