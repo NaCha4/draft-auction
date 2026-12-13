@@ -128,6 +128,11 @@ async function act(msg){
    changes['players/'+owner]=false
   }
   if(msg.type==='pick'){
+   if(state.taken.includes(msg.i)||state.phase==='done')return
+   if(me!==null){
+    if(state.phase!=='ready')return
+    changes['seats/'+seat(me)]=false
+   }
    changes['seats/'+seat(msg.i)]=uid
    changes['players/'+uid]=seat(msg.i)
   }else if(msg.type==='unpick')free(me)
@@ -176,9 +181,11 @@ async function act(msg){
    return
   }
   if(Object.keys(changes).length)await room.update(changes)
+  if(msg.type==='pick'&&isViewer())setViewer(false)
  }catch(e){
   console.warn('Firebase',e.code)
   if(['expire','resolve','reveal'].includes(msg.type))return
+  if(msg.type==='pick')return toast('이름을 변경하지 못했어요. 빈 자리를 다시 선택하세요.')
   toast(msg.type==='bid'?'입찰가 또는 대상이 바뀌었어요. 다시 확인하세요.':'변경할 수 없어요. 현재 상태를 확인하세요.')
  }finally{busy=false}
 }

@@ -79,3 +79,4 @@ header{padding:14px;gap:8px}header button{width:39px;height:38px;font-size:21px}
 .subtitle{font-size:16px;margin:18px 0 25px}.panel{padding:15px}body{font-size:15px}
 .row{gap:6px}.row button{padding-inline:6px}.fields{grid-template-columns:1fr 1fr}
 }
+.grid button[data-pick][aria-pressed=true]{background:#ffda67;color:var(--ink);box-shadow:inset 0 -4px #f1a839,0 3px var(--ink)}

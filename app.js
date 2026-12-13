@@ -150,14 +150,13 @@ function render(){
  let html=ready?'<h2>'+(s.fixedLanes?'롤':'5대5')+' 경매 대기실</h2><div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?(watching?'관전 중':'선택 대기'):name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>':''
  if(ready||me===null&&live&&!watching){
   if(!ready)html+='<details class="joinLate"><summary>참가자 선택</summary>'
-  html+='<h3 style="margin-top:18px">'+(me===null&&!watching?'이름 또는 관전자를 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" '+(me!==null||s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'
+  html+='<h3 style="margin-top:18px">'+(me===null&&!watching?'이름 또는 관전자를 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" aria-pressed="'+(me===i)+'" '+(s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(me===i?' · 나':s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'
   html+='<button id="watch" class="wide '+(watching?'selected':'')+'" style="margin:0 0 16px;font-size:18px" aria-pressed="'+watching+'">'+eye+' 관전자 '+viewers+'명'+(watching?' ✓':'')+'</button>'
   html+='<small>★ 입찰자(팀장) · ✓ 접속 중 · 최소 시작가 '+gold(s.step)+'</small>'
   if(!ready)html+='</details>'
  }
  if(ready){
   html+='<p>팀당 '+gold(s.teams[0].money)+' · '+s.names.length/s.teams.length+'인 팀</p>'
-  if(me!==null)html+='<button class="link" id="unpick">이름 다시 선택</button>'
   if(host)html+='<button class="primary wide" id="start" '+(s.teams.every(t=>s.online.includes(t.id))?'>경매 시작':'disabled>팀장 전원 접속 후 시작')+'</button>'
   else html+='<p>방장이 시작할 때까지 기다려 주세요.</p>'
  }else if(arena){
@@ -182,14 +181,12 @@ function render(){
   if(me!==null)act({type:'unpick'})
   else render()
  }
- if($('#unpick'))$('#unpick').onclick=()=>act({type:'unpick'})
  $('#leave').onclick=leave
  if($('#copy'))$('#copy').onclick=async()=>{
   try{await navigator.clipboard.writeText(location.href);toast('초대 링크를 복사했어요!')}
   catch{prompt('링크를 복사하세요.',location.href)}
  }
  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
-  if(watching)setViewer(false)
   act({type:'pick',i:+b.dataset.pick})
  })
  if($('#start'))$('#start').onclick=()=>act({type:'start'})

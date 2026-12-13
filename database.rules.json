@@ -16,12 +16,12 @@
         "seats": {
           "$seat": {
             ".write": "auth != null && newData.exists() && (((!data.exists() || data.val() === false) && newData.val() === auth.uid && root.child('rooms').child($room).child('names').child($seat.replace('p','')).exists() && $seat.matches(/^p[0-9]+$/) && root.child('rooms').child($room).child('game/phase').val() !== 'done') || (data.isString() && newData.val() === false && ((root.child('rooms').child($room).child('host').val() === auth.uid && !root.child('rooms').child($room).child('presence').child(data.val()).exists()) || (data.val() === auth.uid && root.child('rooms').child($room).child('game/phase').val() === 'ready'))))",
-            ".validate": "newData.val() === false ? newData.parent().parent().child('players').child(data.val()).val() === false : newData.parent().parent().child('players').child(auth.uid).val() === $seat"
+            ".validate": "newData.val() === false ? (newData.parent().parent().child('players').child(data.val()).val() === false || (auth.uid === data.val() && newData.parent().parent().child('players').child(data.val()).isString() && newData.parent().parent().child('players').child(data.val()).val() !== $seat && newData.parent().child(newData.parent().parent().child('players').child(data.val()).val()).val() === auth.uid)) : newData.parent().parent().child('players').child(auth.uid).val() === $seat"
           }
         },
         "players": {
           "$uid": {
-            ".write": "auth != null && newData.exists() && (((!data.exists() || data.val() === false) && auth.uid === $uid && newData.isString()) || (data.isString() && newData.val() === false && ((root.child('rooms').child($room).child('host').val() === auth.uid && !root.child('rooms').child($room).child('presence').child($uid).exists()) || ($uid === auth.uid && root.child('rooms').child($room).child('game/phase').val() === 'ready'))))",
+            ".write": "auth != null && newData.exists() && (((!data.exists() || data.val() === false) && auth.uid === $uid && newData.isString()) || (data.isString() && newData.val() === false && ((root.child('rooms').child($room).child('host').val() === auth.uid && !root.child('rooms').child($room).child('presence').child($uid).exists()) || ($uid === auth.uid && root.child('rooms').child($room).child('game/phase').val() === 'ready')))) || (auth != null && auth.uid === $uid && data.isString() && newData.isString() && newData.val() !== data.val() && root.child('rooms').child($room).child('game/phase').val() === 'ready' && root.child('rooms').child($room).child('seats').child(data.val()).val() === auth.uid && newData.parent().parent().child('seats').child(data.val()).val() === false)",
             ".validate": "newData.val() === false ? newData.parent().parent().child('seats').child(data.val()).val() === false : newData.parent().parent().child('seats').child(newData.val()).val() === $uid"
           }
         },
