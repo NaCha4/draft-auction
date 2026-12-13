@@ -35,6 +35,7 @@ function failure(error){
 }
 function encodeGame(s){
  const {names,online,taken,winner,price,bidAt,...game}=s
+ if(game.choice!=null)game.choiceAt=firebase.database.ServerValue.TIMESTAMP
  return {...game,limit:names.length/s.teams.length,offer:{price,winner:winner??-1}}
 }
 function decodeGame(game,names){
@@ -106,6 +107,15 @@ async function connect(initial){
   room.on('value',snap=>snap.exists()?display(snap.val()):failure(Error('missing')),failure)
  }catch(e){failure(e)}
 }
+const roundKey=s=>'p'+s.queue[0]
+const votesFor=s=>current.voted?.[roundKey(s)]||{}
+function choiceTime(s){
+ return Math.min(10000,Math.max(0,s.choiceAt+10000-serverNow()))
+}
+function bothVoted(s){
+ const votes=votesFor(s)
+ return votes[0]===true&&votes[1]===true
+}
 async function act(msg){
  if(busy)return
  if(!connected)return toast('연결을 복구한 후 다시 시도하세요.')
@@ -123,6 +133,12 @@ async function act(msg){
   }else if(msg.type==='unpick')free(me)
   else if(msg.type==='release'){
    for(const i of state.taken)if(!state.online.includes(i))free(i)
+  }else if(msg.type==='vote'){
+   const side=state.teams.findIndex(t=>t.id===me)
+   if(side<0||state.choice==null||votesFor(state)[side]||!choiceTime(state)||![state.queue[0],state.choice].includes(msg.id))return
+   const key=roundKey(state)+'/'+side
+   await room.root.update({['ballots/'+code+'/'+key]:msg.id,['rooms/'+code+'/voted/'+key]:true})
+   return
   }else if(msg.type==='bid'){
    if(remaining(state,serverNow())===0)return toast('입찰이 마감됐어요.')
    const index=state.teams.findIndex(t=>t.id===me)
@@ -132,12 +148,22 @@ async function act(msg){
    return
   }else if(host){
    const expected=state
+   let picks
+   if(msg.type==='resolve'){
+    if(expected.choice==null||(!bothVoted(expected)&&choiceTime(expected)>0))return
+    const ballots=(await room.root.child('ballots/'+code+'/'+roundKey(expected)).get()).val()||{}
+    const random=crypto.getRandomValues(new Uint8Array(2))
+    picks=[0,1].map(i=>ballots[i]??[expected.queue[0],expected.choice][random[i]%2])
+   }
    const result=await room.child('game').transaction(game=>{
     if(!game)return
     const s=decodeGame(game,expected.names)
     if(s.phase!==expected.phase||s.queue[0]!==expected.queue[0]||s.price!==expected.price||s.winner!==expected.winner)return
     if(msg.type==='start'&&s.phase==='ready')startAuction(s)
-    else if(msg.type==='pass'&&s.phase==='live'&&s.winner===null)settle(s)
+    else if(msg.type==='resolve'&&s.choice===expected.choice&&s.choiceAt===expected.choiceAt){
+     if(!resolveLane(s,picks))return
+    }
+    else if(msg.type==='pass'&&s.phase==='live'&&s.choice==null&&s.winner===null)settle(s)
     else if(msg.type==='expire'&&s.bidAt===expected.bidAt&&remaining(s,serverNow())===0)settle(s)
     else return
     return encodeGame(s)
@@ -148,7 +174,7 @@ async function act(msg){
   if(Object.keys(changes).length)await room.update(changes)
  }catch(e){
   console.warn('Firebase',e.code)
-  if(msg.type==='expire')return
+  if(msg.type==='expire'||msg.type==='resolve')return
   toast(msg.type==='bid'?'입찰가 또는 대상이 바뀌었어요. 다시 확인하세요.':'변경할 수 없어요. 현재 상태를 확인하세요.')
  }finally{busy=false}
 }

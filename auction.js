@@ -16,15 +16,45 @@ function assignPartner(s,player,team){
 }
 function startAuction(s){
  if(s.phase!=='ready')return
- if(s.fixedLanes)for(const team of s.teams)assignPartner(s,team.id,team)
+ if(s.fixedLanes){
+  for(const team of s.teams)assignPartner(s,team.id,team)
+  s.queue.sort((a,b)=>a-b)
+ }
  s.phase='live'
+ prepareLane(s)
+}
+function prepareLane(s){
+ delete s.choice
+ delete s.choiceAt
+ if(s.fixedLanes&&s.queue.length&&s.queue.includes(s.queue[0]^1))s.choice=s.queue[0]^1
+}
+function resolveLane(s,picks){
+ if(s.phase!=='live'||s.choice==null||s.winner!==null)return false
+ const pair=[s.queue[0],s.choice]
+ if(picks.length!==2||!picks.every(i=>pair.includes(i)))return false
+ delete s.choice
+ delete s.choiceAt
+ if(picks[0]===picks[1]){
+  const index=s.queue.indexOf(picks[0])
+  ;[s.queue[0],s.queue[index]]=[s.queue[index],s.queue[0]]
+ }else{
+  picks.forEach((player,index)=>{
+   const team=s.teams[index]
+   team.members.push(player)
+   s.log.unshift({player,id:team.id,price:0,automatic:true})
+  })
+  s.queue=s.queue.filter(i=>!pair.includes(i))
+  if(!s.queue.length)s.phase='done'
+  prepareLane(s)
+ }
+ return true
 }
 function createLolRoom(names,leaders,budget,step,fixedLanes){
  if(names.length!==10||names.some(n=>!n.trim())||new Set(names.map(n=>n.trim())).size!==10||
     leaders.length!==2||new Set(leaders).size!==2||leaders.some(i=>!Number.isInteger(i)||!names[i])){
   throw new Error('참가자 10명과 입찰자 2명이 필요합니다.')
  }
- return {...createRoom(names,leaders,budget,step,true),fixedLanes}
+ return {...createRoom(names,leaders,budget,step,!fixedLanes),fixedLanes}
 }
 function createRoom(names,leaders,budget,step,shuffle){
  const queue=names.map((_,i)=>i).filter(i=>!leaders.includes(i))
@@ -41,7 +71,7 @@ function eligible(s,t){
 }
 function bid(s,id,target,amount){
  const team=s.teams.find(t=>t.id===id)
- if(s.phase!=='live'||s.queue[0]!==target||!team||!eligible(s,team)||s.winner===id||
+ if(s.phase!=='live'||s.choice!=null||s.queue[0]!==target||!team||!eligible(s,team)||s.winner===id||
  !Number.isSafeInteger(amount)||amount<s.price+s.step||amount%s.step||amount>team.money)return false
  s.price=amount
  s.winner=id
@@ -58,7 +88,7 @@ function auctionOrder(s){
  })
 }
 function settle(s){
- if(s.phase!=='live')return
+ if(s.phase!=='live'||s.choice!=null)return
  const choices=s.teams.filter(t=>eligible(s,t))
  const fewest=Math.min(...choices.map(t=>t.members.length))
  const tied=choices.filter(t=>t.members.length===fewest)
@@ -73,5 +103,6 @@ function settle(s){
  s.winner=null
  delete s.bidAt
  if(!s.queue.length)s.phase='done'
+ prepareLane(s)
 }
-if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,eligible,bid,settle,auctionOrder,startAuction,remaining}
+if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,eligible,bid,settle,auctionOrder,startAuction,remaining,resolveLane}

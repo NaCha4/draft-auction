@@ -1,4 +1,4 @@
-const {createRoom,createLolRoom,eligible,bid,settle,auctionOrder,startAuction,remaining}=require('./auction.js')
+const {createRoom,createLolRoom,eligible,bid,settle,auctionOrder,startAuction,remaining,resolveLane}=require('./auction.js')
 const assert=require('node:assert/strict')
 const roster=Array.from({length:10},(_,i)=>'선수'+i)
 const timed={phase:'live',winner:null}
@@ -39,6 +39,21 @@ for(const fixed of [true,false])for(let a=0;a<9;a++)for(let b=a+1;b<10;b++){
  assert(s.log.every(entry=>entry.price===0&&entry.automatic))
  assert(s.teams.every(t=>t.money===100))
  while(s.queue.length){
+  if(fixed){
+   assert.equal(s.choice,s.queue[0]^1)
+   assert(!bid(s,a,s.queue[0],10))
+   const selected=s.log.length%4?s.choice:s.queue[0]
+   const other=structuredClone(s)
+   const pair=[s.choice,s.queue[0]]
+   assert(resolveLane(other,pair))
+   other.teams.forEach((t,i)=>{
+    assert.equal(t.members.at(-1),pair[i])
+    assert.equal(t.money,s.teams[i].money)
+   })
+   assert(resolveLane(s,[selected,selected]))
+   assert.equal(s.queue[0],selected)
+   assert(!resolveLane(s,[selected,selected]))
+  }
   const choices=s.teams.filter(t=>eligible(s,t))
   assert(choices.length)
   if(s.queue.length%2)assert(bid(s,choices[0].id,s.queue[0],10))

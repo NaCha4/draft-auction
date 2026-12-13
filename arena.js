@@ -12,10 +12,10 @@ const roleGlyph=i=>'<svg viewBox="0 0 24 24" class="roleGlyph" aria-hidden="true
 const laneOf=i=>Math.floor(i/2)
 function captureCards(){
  const cards=new Map()
- for(const el of document.querySelectorAll('[data-card],[data-current]')){
-  cards.set(el.dataset.current??el.dataset.card,{box:el.getBoundingClientRect(),el})
+ for(const el of document.querySelectorAll('[data-card],[data-current],[data-candidate]')){
+  cards.set(el.dataset.current??el.dataset.card??el.dataset.candidate,{box:el.getBoundingClientRect(),el})
  }
- return {cards,current:document.querySelector('[data-current]')?.dataset.current}
+ return {cards,current:document.querySelector('[data-current]')?.dataset.current??document.querySelector('[data-candidate]')?.dataset.candidate}
 }
 function moveCards(before){
  const stage=document.querySelector('[data-current]')
@@ -35,6 +35,7 @@ function moveCards(before){
   const ghost=prior.el.cloneNode(true)
   ghost.removeAttribute('data-current')
   ghost.removeAttribute('data-card')
+  ghost.removeAttribute('data-candidate')
   ghost.setAttribute('aria-hidden','true')
   const a=prior.box
   Object.assign(ghost.style,{position:'fixed',left:a.left+'px',top:a.top+'px',width:a.width+'px',height:a.height+'px',zIndex:10,pointerEvents:'none'})
@@ -43,7 +44,13 @@ function moveCards(before){
   slot.animate([{opacity:.2},{opacity:1}],{delay:280,duration:260,fill:'backwards'})
   delay=460
  }
- if(stage&&before.current!==id){
+ for(const el of document.querySelectorAll('[data-candidate]')){
+  const fromCard=before.cards.get(el.dataset.candidate)
+  if(fromCard?.el.hasAttribute('data-candidate'))continue
+  const start=fromCard?from(fromCard.box,el.getBoundingClientRect()):'translateY(-50px) scale(.7)'
+  el.animate([{transform:start,opacity:.4},{transform:'none',opacity:1}],{delay,duration:450,fill:'backwards',easing:'ease-out'})
+ }
+ if(stage&&(before.current!==id||before.cards.get(id)?.el.hasAttribute('data-candidate'))){
   const start=before.cards.get(id)?.box||origin
   if(start){
    if(firstDraw){
@@ -77,7 +84,8 @@ function bidControls(s,team,host){
  return ui
 }
 function laneArena(s,team,host,viewers){
- const live=s.phase==='live',target=s.queue[0],pending=[...s.queue].sort((a,b)=>a-b)
+ const live=s.phase==='live',target=s.queue[0],choosing=s.choice!=null
+ const pending=s.queue.filter(i=>!choosing||(i!==target&&i!==s.choice)).sort((a,b)=>a-b)
  const nick=i=>escapeText(s.names[i])
  const wing=(t,side)=>{
   const leading=s.winner===t.id
@@ -96,7 +104,16 @@ function laneArena(s,team,host,viewers){
    <div>${gold(t.money)} <small>${t.members.length}/5</small></div></div>${slots}</section>`
  }
  const pool=pending.map(i=>`<div class="reserve" data-card="${i}">${portrait(i)}<span><small>${lanes[laneOf(i)]}</small>${nick(i)}</span></div>`).join('')
- const stage=live?`<div class="info">
+ const side=s.teams.indexOf(team)
+ const votes=choosing?votesFor(s):{}
+ const canPick=side>=0&&!votes[side]
+ const stage=choosing?`<section class="duel">
+   <strong class="classTag">${roleGlyph(laneOf(target))} ${lanes[laneOf(target)]} · ${side<0?'선택 중':canPick?'선수 선택':'선택 완료'}</strong>
+   <div class="candidates">${[target,s.choice].map(i=>`<button type="button" class="showcase" data-candidate="${i}" ${canPick?'':'disabled'}>
+    <span class="sprite">${portrait(i)}</span><span class="fighter">${nick(i)}</span></button>`).join('')}</div>
+   <div id="countdown"><strong></strong><progress aria-label="선택 시간" max="10000"></progress></div>
+   <small>선택 ${Number(!!votes[0])+Number(!!votes[1])}/2 · 미선택 시 랜덤</small>
+  </section>`:live?`<div class="info">
    <div class="showcase" data-current="${target}"><div class="sprite">${portrait(target)}</div>
     <div><strong class="classTag">${roleGlyph(laneOf(target))}${lanes[laneOf(target)]} · 경매 중</strong>
     <div class="fighter">${nick(target)}</div></div></div>
@@ -105,8 +122,8 @@ function laneArena(s,team,host,viewers){
    ${bidControls(s,team,host)}`:
    '<div class="finish"><span>★</span><b>팀 구성 완료</b></div>'
  return `<div class="arena">
-  <div class="arenaBar"><b>${live?'대기 '+(pending.length-1)+'명':'최종 팀 구성'}</b><span>${eye} ${viewers}</span></div>
-  ${live?'<div class="pool">'+pool+'</div>':''}
+  <div class="arenaBar"><b>${live?'대기 '+(pending.length-(choosing?0:1))+'명':'최종 팀 구성'}</b><span>${eye} ${viewers}</span></div>
+  ${live&&pending.length?'<div class="pool">'+pool+'</div>':''}
   <div class="battle">${wing(s.teams[0],'blue')}<div class="stage">${stage}</div>${wing(s.teams[1],'red')}</div>
  </div>`
 }

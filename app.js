@@ -118,17 +118,19 @@ let clockTick,retryAt=0
 function updateCountdown(){
  const clock=$('#countdown')
  if(!clock)return
- const ms=remaining(state,serverNow())
+ const choosing=state.choice!=null
+ const ms=choosing?(bothVoted(state)?0:choiceTime(state)):remaining(state,serverNow())
  if(ms===null)return
  const seconds=Math.ceil(ms/1000)
  clock.classList.toggle('urgent',seconds<=3)
  clock.querySelector('progress').value=ms
  clock.querySelector('strong').textContent=ms?seconds+'초':
-  !connected?'재연결 대기 중':current.presence?.[current.host]?'입찰 마감 · 자동 낙찰 중':'입찰 마감 · 방장 재접속 대기 중'
+  !connected?'재연결 대기 중':!current.presence?.[current.host]?'방장 재접속 대기 중':choosing?'선택 마감':'자동 낙찰 중'
+ if(choosing&&!ms)document.querySelectorAll('[data-candidate]').forEach(button=>button.disabled=true)
  if($('#offerForm'))$('#offerForm').hidden=!ms
  if(!ms&&host&&connected&&!busy&&Date.now()>=retryAt){
   retryAt=Date.now()+1000
-  act({type:'expire'})
+  act({type:choosing?'resolve':'expire'})
  }
 }
 function render(){
@@ -186,6 +188,11 @@ function render(){
   act({type:'pick',i:+b.dataset.pick})
  })
  if($('#start'))$('#start').onclick=()=>act({type:'start'})
+ if(s.choice!=null){
+  document.querySelectorAll('[data-candidate]:enabled').forEach(button=>button.onclick=()=>act({type:'vote',id:Number(button.dataset.candidate)}))
+  clockTick=setInterval(updateCountdown,100)
+  updateCountdown()
+ }
  if($('#release'))$('#release').onclick=()=>act({type:'release'})
  if(live&&lastOffer!==target+'-'+s.price){
   lastOffer=target+'-'+s.price

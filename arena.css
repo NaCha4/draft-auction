@@ -1,4 +1,12 @@
 #toast{z-index:20}
+.duel{grid-column:1/-1;min-width:0}
+.candidates{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;margin:14px 0}
+.candidates .showcase{width:100%;min-width:0;padding:6px 6px 16px;overflow-wrap:anywhere}
+.candidates .showcase:enabled:hover{outline:3px solid #ff9d00;transform:translateY(-5px)}
+.candidates .sprite{display:block;padding:12px 2px}
+.candidates .sprite .portrait{width:min(75%,86px)}
+.candidates .fighter{display:block;font-size:17px}
+.candidates button:disabled{color:var(--ink)}
 .gold,.eye,.coin,.roleGlyph{display:inline-flex;align-items:center;vertical-align:middle}
 .gold{gap:.25em;white-space:nowrap;font-weight:bold;font-variant-numeric:tabular-nums}
 .coin{width:1.25em;height:1.25em;flex-shrink:0}

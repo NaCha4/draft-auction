@@ -26,10 +26,10 @@
           }
         },
         "game": {
-          ".write": "auth != null && root.child('rooms').child($room).child('host').val() === auth.uid && newData.child('offer/price').val() === 0 && newData.child('offer/winner').val() === -1 && ((data.child('phase').val() === 'ready' && newData.child('phase').val() === 'live') || (data.child('phase').val() === 'live' && (!data.child('offer/at').exists() || now >= data.child('offer/at').val()+10000) && newData.child('log/0/player').val() === data.child('queue/0').val() && newData.child('log/0/price').val() === data.child('offer/price').val() && (data.child('offer/winner').val() === -1 || newData.child('log/0/id').val() === data.child('offer/winner').val())))",
-          ".validate": "newData.hasChildren(['phase','step','teams','limit','offer']) && newData.child('step').isNumber() && newData.child('step').val() > 0",
+          ".write": "auth != null && root.child('rooms').child($room).child('host').val() === auth.uid && newData.child('offer/price').val() === 0 && newData.child('offer/winner').val() === -1 && ((data.child('phase').val() === 'ready' && newData.child('phase').val() === 'live') || (data.child('phase').val() === 'live' && data.child('choice').isNumber() && (now >= root.child('rooms').child($room).child('game').child('choiceAt').val()+10000 || root.child('ballots').child($room).child('p'+data.child('queue/0').val()).hasChildren(['0','1'])) && (newData.child('phase').val() === 'live' || newData.child('phase').val() === 'done')) || (data.child('phase').val() === 'live' && !data.child('choice').exists() && (!data.child('offer/at').exists() || now >= data.child('offer/at').val()+10000) && newData.child('log/0/player').val() === data.child('queue/0').val() && newData.child('log/0/price').val() === data.child('offer/price').val() && (data.child('offer/winner').val() === -1 || newData.child('log/0/id').val() === data.child('offer/winner').val())))",
+          ".validate": "newData.hasChildren(['phase','step','teams','limit','offer']) && newData.child('step').isNumber() && newData.child('step').val() > 0 && (!newData.child('choice').exists() || (newData.child('fixedLanes').val() === true && newData.child('choice').isNumber() && newData.child('choiceAt').isNumber() && (newData.child('choiceAt').val() === now || newData.child('choiceAt').val() === data.child('choiceAt').val())))",
           "offer": {
-            ".write": "auth != null && newData.exists() && data.parent().child('phase').val() === 'live' && newData.child('target').val() === data.parent().child('queue/0').val() && newData.child('base').val() === data.child('price').val() && newData.child('index').isNumber() && newData.child('winner').isNumber() && data.parent().child('teams').child(newData.child('index').val()+'').child('id').val() === newData.child('winner').val() && root.child('rooms').child($room).child('seats').child('p'+newData.child('winner').val()).val() === auth.uid && !data.parent().child('teams').child(newData.child('index').val()+'').child('members').child((data.parent().child('limit').val()-1)+'').exists() && newData.child('winner').val() !== data.child('winner').val() && newData.child('price').isNumber() && newData.child('price').val() <= data.parent().child('teams').child(newData.child('index').val()+'').child('money').val() && newData.child('price').val() >= data.child('price').val()+data.parent().child('step').val() && newData.child('price').val() % data.parent().child('step').val() === 0 && newData.child('at').val() === now && (!data.child('at').exists() || now < data.child('at').val()+10000)",
+            ".write": "auth != null && newData.exists() && data.parent().child('phase').val() === 'live' && newData.child('target').val() === data.parent().child('queue/0').val() && newData.child('base').val() === data.child('price').val() && newData.child('index').isNumber() && newData.child('winner').isNumber() && data.parent().child('teams').child(newData.child('index').val()+'').child('id').val() === newData.child('winner').val() && root.child('rooms').child($room).child('seats').child('p'+newData.child('winner').val()).val() === auth.uid && !data.parent().child('teams').child(newData.child('index').val()+'').child('members').child((data.parent().child('limit').val()-1)+'').exists() && newData.child('winner').val() !== data.child('winner').val() && newData.child('price').isNumber() && newData.child('price').val() <= data.parent().child('teams').child(newData.child('index').val()+'').child('money').val() && newData.child('price').val() >= data.child('price').val()+data.parent().child('step').val() && newData.child('price').val() % data.parent().child('step').val() === 0 && newData.child('at').val() === now && (!data.child('at').exists() || now < data.child('at').val()+10000) && !data.parent().child('choice').exists()",
             ".validate": "newData.hasChildren(['winner','price'])",
             "winner": {
               ".validate": "newData.isNumber()"
@@ -52,6 +52,25 @@
             "at": {
               ".validate": "newData.isNumber() && newData.val() === now"
             }
+          }
+        },
+        "voted": {
+          "$turn": {
+            "$side": {
+              ".write": "auth != null && !data.exists() && ($side === '0' || $side === '1') && root.child('rooms').child($room).child('game').child('phase').val() === 'live' && root.child('rooms').child($room).child('game').child('choice').isNumber() && $turn === 'p'+root.child('rooms').child($room).child('game').child('queue/0').val() && now < root.child('rooms').child($room).child('game').child('choiceAt').val()+10000 && root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child($side).child('id').val()).val() === auth.uid",
+              ".validate": "newData.val() === true && newData.parent().parent().parent().parent().parent().child('ballots').child($room).child($turn).child($side).isNumber()"
+            }
+          }
+        }
+      }
+    },
+    "ballots": {
+      "$room": {
+        "$turn": {
+          ".read": "auth != null && root.child('rooms').child($room).child('host').val() === auth.uid && root.child('rooms').child($room).child('game').child('choice').isNumber() && $turn === 'p'+root.child('rooms').child($room).child('game').child('queue/0').val() && (now >= root.child('rooms').child($room).child('game').child('choiceAt').val()+10000 || root.child('ballots').child($room).child($turn).hasChildren(['0','1']))",
+          "$side": {
+            ".write": "auth != null && !data.exists() && ($side === '0' || $side === '1') && root.child('rooms').child($room).child('game').child('phase').val() === 'live' && root.child('rooms').child($room).child('game').child('choice').isNumber() && $turn === 'p'+root.child('rooms').child($room).child('game').child('queue/0').val() && now < root.child('rooms').child($room).child('game').child('choiceAt').val()+10000 && root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child($side).child('id').val()).val() === auth.uid",
+            ".validate": "(newData.val() === root.child('rooms').child($room).child('game').child('queue/0').val() || newData.val() === root.child('rooms').child($room).child('game').child('choice').val()) && newData.parent().parent().parent().parent().child('rooms').child($room).child('voted').child($turn).child($side).val() === true"
           }
         }
       }
