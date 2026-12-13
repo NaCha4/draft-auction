@@ -1,7 +1,7 @@
 const $=s=>document.querySelector(s),main=$('main'),dialog=$('dialog')
 const escapeText=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
 const icon=path=>'<svg width="20" height="20" viewBox="0 0 20 20" fill="currentColor" aria-hidden="true"><path fill-rule="evenodd" d="'+path+'"/></svg>'
-const lock=icon('M5 8V4H7V2H13V4H15V8H17V18H3V8ZM7 8H13V4H7ZM9 11V15H11V11Z')
+const playIcon=icon('M4 2H7V4H10V6H13V8H16V12H13V14H10V16H7V18H4Z')
 const key=icon('M1 7H3V5H9V7H11V9H19V15H16V12H14V14H12V12H11V13H9V15H3V13H1ZM4 8V12H8V8Z')
 let sound=true,audio,timer
 function soundIcon(){
@@ -32,9 +32,11 @@ $('#help').onclick=()=>modal('<h2>참가 방법</h2><p>초대 링크나 방 코�
 function sky(){paint($('#sky'),'sky')}
 sky();window.addEventListener('resize',sky)
 function home(){
- main.innerHTML='<section class="home"><h1>내전 <span>경매장</span></h1><p class="subtitle">게임을 선택해 주세요!</p><div class="cards"><button class="game" id="lol"><canvas></canvas><strong>리그 오브 레전드</strong><span class="action">'+icon('M4 2H7V4H10V6H13V8H16V12H13V14H10V16H7V18H4Z')+'방 만들기</span></button><button class="game" disabled><canvas></canvas><strong>발로란트</strong><span class="action">'+lock+'준비 중</span></button></div><button class="join">'+key+'코드로 참가하기</button></section>'
- paint($('#lol canvas'),'blue');paint($('.game:disabled canvas'),'red')
- $('#lol').onclick=setup
+ const card=(id,title)=>'<button class="game" id="'+id+'"><canvas></canvas><strong>'+title+'</strong><span class="action">'+playIcon+'방 만들기</span></button>'
+ main.innerHTML='<section class="home"><h1>내전 <span>경매장</span></h1><p class="subtitle">모드를 선택해 주세요!</p><div class="cards">'+card('lol','리그 오브 레전드')+card('five','5대5')+'</div><button class="join">'+key+'코드로 참가하기</button></section>'
+ paint($('#lol canvas'),'blue');paint($('#five canvas'),'red')
+ $('#lol').onclick=()=>setup(true)
+ $('#five').onclick=()=>setup(false)
  const last=localStorage.getItem('lastAuction')
  if(valid(last)){
   $('.home').insertAdjacentHTML('beforeend','<div><button id="resume" class="link">최근 방 다시 입장 · '+last+'</button></div>')
@@ -52,14 +54,14 @@ function home(){
  }
 }
 function panel(body){main.innerHTML='<section class="panel">'+body+'</section>'}
-function setup(){
- panel(`<h2>롤 경매 설정</h2>
+function setup(lol){
+ panel(`<h2>${lol?'롤':'5대5'} 경매 설정</h2>
  <form>
- <div class="row"><strong>참가자 10명 · 5 대 5</strong></div>
+ <div class="row"><strong>참가자 10명 · ${lol?'5 대 5':'랜덤 경매'}</strong></div>
  <div class="fields">
  <label>팀당 포인트<input id="budget" type="number" min="1" max="1000000" value="1000" required></label>
  <label>최소 시작가<input id="step" type="number" min="1" value="10" required></label></div>
- <div class="row" id="mode"><button type="button" id="fixed">라인 지정</button><button type="button" id="free">라인 비지정</button></div>
+ ${lol?'<div class="row" id="mode"><button type="button" id="fixed">라인 지정</button><button type="button" id="free">라인 비지정</button></div>':''}
  <div class="row"><b id="summary" aria-live="polite"></b></div>
  <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
  <button class="primary wide">경매방 만들기</button></form>
@@ -83,8 +85,8 @@ function setup(){
  }
  function setMode(value){
   fixed=value
-  $('#fixed').setAttribute('aria-pressed',String(fixed))
-  $('#free').setAttribute('aria-pressed',String(!fixed))
+  $('#fixed')?.setAttribute('aria-pressed',String(fixed))
+  $('#free')?.setAttribute('aria-pressed',String(!fixed))
   $('#roster').classList.toggle('free',!fixed)
   inputs.forEach((input,i)=>{
    input.placeholder='참가자 '+(i+1)
@@ -92,8 +94,8 @@ function setup(){
   })
   update()
  }
- $('#fixed').onclick=()=>setMode(true)
- $('#free').onclick=()=>setMode(false)
+ if(lol)$('#fixed').onclick=()=>setMode(true)
+ if(lol)$('#free').onclick=()=>setMode(false)
  $('#roster').oninput=update
  stars.forEach((star,i)=>star.onclick=()=>{
   if(leaders.has(i))leaders.delete(i)
@@ -101,7 +103,7 @@ function setup(){
   else leaders.add(i)
   update()
  })
- setMode(true)
+ setMode(lol)
  $('#back').onclick=home
  $('form').onsubmit=e=>{
   e.preventDefault()
@@ -143,9 +145,9 @@ function render(){
  const leader=i=>s.teams.some(t=>t.id===i)
  const ready=s.phase==='ready',live=s.phase==='live',target=s.queue[0]
  const watching=me===null&&isViewer()
- const viewers=viewerCount(),arena=s.fixedLanes&&!ready
+ const viewers=viewerCount(),arena=!ready&&s.teams.length===2&&s.names.length===10
  const before=arena?captureCards():null
- let html=ready?'<h2>경매 대기실</h2><div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?(watching?'관전 중':'선택 대기'):name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>':''
+ let html=ready?'<h2>'+(s.fixedLanes?'롤':'5대5')+' 경매 대기실</h2><div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?(watching?'관전 중':'선택 대기'):name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>':''
  if(ready||me===null&&live&&!watching){
   if(!ready)html+='<details class="joinLate"><summary>참가자 선택</summary>'
   html+='<h3 style="margin-top:18px">'+(me===null&&!watching?'이름 또는 관전자를 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" '+(me!==null||s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'

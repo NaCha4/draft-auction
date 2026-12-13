@@ -89,13 +89,14 @@ function laneArena(s,team,host,viewers){
  const nick=i=>escapeText(s.names[i])
  const wing=(t,side)=>{
   const leading=s.winner===t.id
-  const slots=lanes.map((lane,j)=>{
-   const member=t.members.find(i=>laneOf(i)===j)
-   const preview=member===undefined&&live&&s.winner!==null&&j===laneOf(target)
+  const slots=Array.from({length:5},(_,j)=>{
+   const member=s.fixedLanes?t.members.find(i=>laneOf(i)===j):t.members[j]
+   const preview=member===undefined&&live&&s.winner!==null&&
+    (s.fixedLanes?j===laneOf(target):leading&&j===t.members.length)
    const id=preview?(leading?target:target^1):member
    const occupied=id!==undefined
    return `<div class="position ${preview?'forecast':''} ${occupied?'filled':''}" ${member===undefined?'':'data-assigned="'+member+'"'}>
-     <div class="role">${roleGlyph(j)}${lane}</div>
+     <div class="role">${s.fixedLanes?roleGlyph(j)+lanes[j]:j===0?'팀장':j+1}</div>
      ${occupied?portrait(id):'<span class="empty">+</span>'}
      <span class="member">${occupied?(id===t.id?'★ ':'')+nick(id):'–'}${preview?'<small>배정 예정</small>':''}</span></div>`
   }).join('')
@@ -103,7 +104,7 @@ function laneArena(s,team,host,viewers){
    <b>★ ${nick(t.id)}${team===t?' · 나':''}</b>
    <div>${gold(t.money)} <small>${t.members.length}/5</small></div></div>${slots}</section>`
  }
- const pool=pending.map(i=>`<div class="reserve" data-card="${i}">${portrait(i)}<span><small>${lanes[laneOf(i)]}</small>${nick(i)}</span></div>`).join('')
+ const pool=pending.map(i=>`<div class="reserve" data-card="${i}">${portrait(i)}<span>${s.fixedLanes?'<small>'+lanes[laneOf(i)]+'</small>':''}${nick(i)}</span></div>`).join('')
  const side=s.teams.indexOf(team)
  const votes=choosing?votesFor(s):{}
  const picks=s.reveal?.picks
@@ -117,7 +118,7 @@ function laneArena(s,team,host,viewers){
    <small>${picks?(picks[0]===picks[1]?'경매 시작':'팀 배정'):'선택 '+(Number(!!votes[0])+Number(!!votes[1]))+'/2 · 미선택 시 랜덤'}</small>
   </section>`:live?`<div class="info">
    <div class="showcase" data-current="${target}"><div class="sprite">${portrait(target)}</div>
-    <div><strong class="classTag">${roleGlyph(laneOf(target))}${lanes[laneOf(target)]} · 경매 중</strong>
+    <div><strong class="classTag">${s.fixedLanes?roleGlyph(laneOf(target))+lanes[laneOf(target)]:'5대5'} · 경매 중</strong>
     <div class="fighter">${nick(target)}</div></div></div>
    <div class="price">${gold(s.price)}</div>
    <b class="buyer">${s.winner===null?'입찰 대기':nick(s.winner)+' 팀'}</b></div>
