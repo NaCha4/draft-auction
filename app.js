@@ -57,11 +57,10 @@ function panel(body){main.innerHTML='<section class="panel">'+body+'</section>'}
 function setup(lol){
  panel(`<h2>${lol?'롤':'5대5'} 경매 설정</h2>
  <form>
- <div class="row"><strong>참가자 10명 · ${lol?'5 대 5':'랜덤 경매'}</strong></div>
+ <div class="row"><strong>참가자 10명 · ${lol?'라인 지정':'랜덤 경매'}</strong></div>
  <div class="fields">
  <label>팀당 포인트<input id="budget" type="number" min="1" max="1000000" value="1000" required></label>
  <label>최소 시작가<input id="step" type="number" min="1" value="10" required></label></div>
- ${lol?'<div class="row" id="mode"><button type="button" id="fixed">라인 지정</button><button type="button" id="free">라인 비지정</button></div>':''}
  <div class="row"><b id="summary" aria-live="polite"></b></div>
  <div id="roster">${lanes.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
  <button class="primary wide">경매방 만들기</button></form>
@@ -69,7 +68,6 @@ function setup(lol){
  const leaders=new Set([0,1])
  const inputs=Array.from(document.querySelectorAll('.slot input'))
  const stars=Array.from(document.querySelectorAll('.slot button'))
- let fixed=true
  function update(){
   let filled=0
   inputs.forEach((input,i)=>{
@@ -83,19 +81,11 @@ function setup(lol){
   })
   $('#summary').textContent='참가자 '+filled+'/10 · ★ 입찰자 '+leaders.size+'/2'
  }
- function setMode(value){
-  fixed=value
-  $('#fixed')?.setAttribute('aria-pressed',String(fixed))
-  $('#free')?.setAttribute('aria-pressed',String(!fixed))
-  $('#roster').classList.toggle('free',!fixed)
-  inputs.forEach((input,i)=>{
-   input.placeholder='참가자 '+(i+1)
-   input.setAttribute('aria-label',(fixed?lanes[Math.floor(i/2)]+' ':'')+input.placeholder)
-  })
-  update()
- }
- if(lol)$('#fixed').onclick=()=>setMode(true)
- if(lol)$('#free').onclick=()=>setMode(false)
+ $('#roster').classList.toggle('free',!lol)
+ inputs.forEach((input,i)=>{
+  input.placeholder='참가자 '+(i+1)
+  input.setAttribute('aria-label',(lol?lanes[Math.floor(i/2)]+' ':'')+input.placeholder)
+ })
  $('#roster').oninput=update
  stars.forEach((star,i)=>star.onclick=()=>{
   if(leaders.has(i))leaders.delete(i)
@@ -103,7 +93,7 @@ function setup(lol){
   else leaders.add(i)
   update()
  })
- setMode(lol)
+ update()
  $('#back').onclick=home
  $('form').onsubmit=e=>{
   e.preventDefault()
@@ -112,7 +102,7 @@ function setup(lol){
   if(leaders.size!==2)return toast('별을 눌러 입찰자 2명을 선택하세요.')
   const budget=+$('#budget').value,step=+$('#step').value
   if(step>budget)return toast('시작가가 예산보다 커요.')
-  state=createLolRoom(names,[...leaders],budget,step,fixed)
+  state=createLolRoom(names,[...leaders],budget,step,lol)
   code=Array.from(crypto.getRandomValues(new Uint8Array(8)),n=>'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[n%32]).join('')
   connect(state)
  }
