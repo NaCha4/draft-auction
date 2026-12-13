@@ -107,7 +107,7 @@ function setup(lol){
  <label>팀당 포인트<input id="budget" type="number" min="1" max="1000000" value="1000" required></label>
  <label>최소 시작가<input id="step" type="number" min="1" value="10" required></label></div>
  <div class="row"><b id="summary" aria-live="polite"></b></div>
- <div id="roster">${rows.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
+ <div id="roster">${rows.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" tabindex="-1" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
  <button class="primary wide">경매방 만들기</button></form>
  <button id="back" class="link">돌아가기</button>`)
  const leaders=new Set([0,1])
