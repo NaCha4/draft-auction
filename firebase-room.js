@@ -80,7 +80,7 @@ function decodeGame(game,names){
 let pendingBid
 function showConfirmedBid(previous){
  const offer=current.game.offer
- if(offer.winner<0||remaining(state,serverNow())<=8500)return
+ if(offer.winner<0||serverNow()-offer.at>=1500)return
  if(previous?.target===offer.target&&previous.price>=offer.price)return
  const elapsed=offer.at-previous?.at
  const reversal=previous?.target===offer.target&&previous.winner>=0&&previous.winner!==offer.winner&&

@@ -1,6 +1,19 @@
 const {createRoom,createLolRoom,createRandomRoom,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane}=require('./auction.js')
 const assert=require('node:assert/strict')
 const roster=Array.from({length:10},(_,i)=>'선수'+i)
+for(const fixed of [false,true])for(const side of [0,1]){
+ const room=createLolRoom(roster,[6,9],100,10,fixed)
+ startAuction(room)
+ if(fixed)resolveLane(room,[room.queue[0],room.queue[0]])
+ room.teams[1-side].money=50
+ const winner=room.teams[side].id
+ for(const price of [40,41,50,51]){
+  const turn=structuredClone(room)
+  assert(bid(turn,winner,turn.queue[0],price))
+  turn.bidAt=1000
+  assert.equal(remaining(turn,1000),price===40?10000:0)
+ }
+}
 for(const size of [4,5,6]){
  const s=createRandomRoom(Array.from({length:size*2},(_,i)=>'선수'+i),[0,1],100,10)
  startAuction(s)

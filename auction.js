@@ -2,6 +2,10 @@ const lanes=['탑','정글','미드','원딜','서폿']
 const bidWindow=10000
 function remaining(s,now){
  if(s.phase!=='live'||(s.winner===null&&(s.fixedLanes||s.bidAt==null)))return null
+ if(s.winner!==null&&s.teams?.length===2){
+  const opponent=s.teams.find(team=>team.id!==s.winner)
+  if(minimumBid(s)>opponent.money)return 0
+ }
  // A live bid from before timed auctions has already passed its deadline.
  return Math.max(0,Math.min(bidWindow,(s.bidAt??0)+bidWindow-now))
 }
