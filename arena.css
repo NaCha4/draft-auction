@@ -141,3 +141,17 @@ main:has(.arenaPanel){grid-template-columns:minmax(0,1fr);padding:76px 16px 48px
  100%{transform:rotate(-6deg) translateX(105%);background-position:-25% 0,center}
 }
 @media(prefers-reduced-motion:reduce){.allIn,.ribbon{animation:none}.allIn:before,.allIn:after{display:none}}
+.rushCoin{position:absolute;left:-14px;top:-14px;width:28px;height:28px;filter:drop-shadow(0 0 5px #ffba22)}
+.rushCoin .coin{width:100%;height:100%;display:block}
+.reversal .ribbon strong{font-family:pixel,sans-serif;font-size:clamp(38px,10vw,104px);line-height:1.5}
+.reversal .ribbon b{display:block;color:white;text-shadow:0 3px #1a1330;font-size:clamp(18px,4vw,42px);padding-bottom:.35em;letter-spacing:.12em}
+@media(prefers-reduced-motion:no-preference){
+ .reversal .ribbon{animation:reverseStrike 1.12s .35s both}
+ .reversal:after{animation-delay:.42s}
+ @keyframes reverseStrike{
+  0%{transform:rotate(-5deg) scaleX(.1) scaleY(.02);opacity:0}
+  16%{transform:rotate(-5deg) scale(1.13);opacity:1}
+  26%,80%{transform:rotate(-5deg)}
+  100%{transform:rotate(-5deg) scaleY(0);background-position:-25% 0,center}
+ }
+}

@@ -43,6 +43,16 @@ function decodeGame(game,names){
  const {offer,...s}=game
  return {...s,names,queue:s.queue||[],log:s.log||[],price:offer.price,bidAt:offer.at,winner:offer.winner<0?null:offer.winner}
 }
+let pendingBid
+function showConfirmedBid(previous){
+ const offer=current.game.offer
+ if(offer.winner<0||remaining(state,serverNow())<=8500)return
+ if(previous?.target===offer.target&&previous.price>=offer.price)return
+ const elapsed=offer.at-previous?.at
+ const reversal=previous?.target===offer.target&&previous.winner>=0&&previous.winner!==offer.winner&&
+  previous.price===offer.base&&elapsed>=bidWindow-1000&&elapsed<bidWindow
+ bidBurst(state,reversal)
+}
 function display(data){
  const g=data.game
  const number=Number.isSafeInteger
@@ -54,6 +64,7 @@ function display(data){
   failure(Error('invalid room'))
   return
  }
+ const previous=current?.game.offer
  current=data
  host=data.host===uid
  state=decodeGame(data.game,data.names)
@@ -62,6 +73,10 @@ function display(data){
  me=state.taken.find(i=>owners[seat(i)]===uid)??null
  state.online=state.taken.filter(i=>data.presence?.[owners[seat(i)]])
  render()
+ // Local Firebase events are optimistic. Wait for the server before celebrating.
+ if(!pendingBid||pendingBid.winner!==g.offer.winner||pendingBid.target!==g.offer.target||pendingBid.price!==g.offer.price){
+  showConfirmedBid(previous)
+ }
 }
 async function connect(initial){
  setScene('lobby')
@@ -151,7 +166,13 @@ async function act(msg){
    const index=state.teams.findIndex(t=>t.id===me)
    const copy=structuredClone(state)
    if(!bid(copy,me,msg.target,msg.amount))return toast('입찰 조건을 확인하세요.')
-   await room.child('game/offer').set({winner:me,price:msg.amount,base:state.price,target:msg.target,index,at:firebase.database.ServerValue.TIMESTAMP})
+   const previous=current.game.offer
+   pendingBid={winner:me,price:msg.amount,base:state.price,target:msg.target,index,at:firebase.database.ServerValue.TIMESTAMP}
+   try{
+    await room.child('game/offer').set(pendingBid)
+    const offer=current.game.offer
+    if(offer.winner===pendingBid.winner&&offer.price===pendingBid.price&&offer.target===pendingBid.target)showConfirmedBid(previous)
+   }finally{pendingBid=null}
    return
   }else if(host){
    const expected=state

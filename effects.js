@@ -57,28 +57,65 @@ function stageEffects(s){
  }
  lastVotes=mask
 }
-function allIn(side){
+function reversalRush(overlay,side){
+ if(levels.effects&&audio?.state==='running'){
+  const now=audio.currentTime
+  tone(outputs.effects,now,880,.14,.08,'triangle',196)
+  tone(outputs.effects,now+.12,196,.36,.12,'triangle',1568)
+  tone(outputs.effects,now+.48,140,.44,.18,'sine',39)
+  ;[784,988,1175,1568].forEach((hz,i)=>tone(outputs.effects,now+.47+i*.047,hz,.45,.075,'sine'))
+ }
+ if(reducedMotion()||!overlay.animate)return
+ const wings=document.querySelectorAll('.wing .captain')
+ function point(index){
+  const box=wings[index]?.getBoundingClientRect()
+  if(!box||box.bottom<0||box.top>innerHeight)return [innerWidth*(index ? .84 : .16),innerHeight*.61]
+  return [box.left+box.width/2,box.top+box.height/2]
+ }
+ const [x,y]=point(1-side),[endX,endY]=point(side)
+ const lift=Math.min(165,innerHeight*.2,Math.min(y,endY)-20)
+ for(let i=0;i<11;i++){
+  const token=document.createElement('span')
+  token.className='rushCoin'
+  token.setAttribute('aria-hidden','true')
+  token.innerHTML=coin
+  overlay.append(token)
+  const path=Array.from({length:13},(_,n)=>{
+   const t=n/12,arc=Math.sin(Math.PI*t)
+   const dx=x+(endX-x)*t,dy=y+(endY-y)*t-arc*lift*(.5+i%4*.17)
+   return {transform:`translate(${dx}px,${dy}px) rotate(${t*540}deg) scale(${.5+arc*(i===0?1.3:.48)})`,opacity:n===0||n===12?0:1}
+  })
+  token.animate(path,{duration:500,delay:i*19,fill:'both'})
+ }
+ wings[side]?.animate([{filter:'brightness(1.9)',transform:'scale(1.1)'},{filter:'none',transform:'none'}],{delay:500,duration:480})
+}
+function bidBanner(side,full,reversal){
  $('.allIn')?.remove()
  const overlay=document.createElement('div')
  overlay.className='allIn '+(side===0?'blue':'red')
  overlay.setAttribute('role','status')
- overlay.innerHTML='<div class="ribbon"><strong>ALL IN</strong></div>'
+ overlay.innerHTML='<div class="ribbon"><strong>'+(full?'ALL IN':'역전 입찰')+'</strong>'+(full&&reversal?'<b>역전 입찰</b>':'')+'</div>'
  document.body.append(overlay)
- chime([220,330,440,659,880,1320],.064)
- if(levels.effects&&audio?.state==='running')tone(outputs.effects,audio.currentTime+.24,180,.75,.19,'sine',35)
+ if(reversal){
+  overlay.classList.add('reversal')
+  reversalRush(overlay,side)
+ }else{
+  chime([220,330,440,659,880,1320],.064)
+  if(levels.effects&&audio?.state==='running')tone(outputs.effects,audio.currentTime+.24,180,.75,.19,'sine',35)
+ }
  setTimeout(()=>overlay.remove(),1550)
 }
-function bidBurst(s){
+function bidBurst(s,reversal){
  if(document.hidden)return
  const side=s.teams.findIndex(t=>t.id===s.winner)
  const team=s.teams[side]
  if(!team)return
  const total=team.money+s.log.reduce((sum,sale)=>sum+(sale.id===team.id?sale.price:0),0)
  const full=s.price===team.money
- const power=full?1:Math.min(1,s.price/Math.max(total,1))
- if(full)allIn(side)
+ const power=full||reversal?1:Math.min(1,s.price/Math.max(total,1))
+ if(full||reversal)bidBanner(side,full,reversal)
  else $('.allIn')?.remove()
- if(levels.effects&&audio?.state==='running'){
+ if(!reversal&&levels.effects&&audio?.state==='running'){
   const now=audio.currentTime
   tone(outputs.effects,now,300,.2+power*.18,.1+power*.08,'sine',48)
   ;[659,988,1319,1976,1568,2093].slice(0,3+Math.round(power*3)).forEach((hz,i)=>{

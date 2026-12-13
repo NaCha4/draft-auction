@@ -248,7 +248,6 @@ function render(){
  if(arena)stageEffects(s)
  if(live&&lastOffer!==target+'-'+s.price){
   lastOffer=target+'-'+s.price
-  if(s.winner!==null&&remaining(s,serverNow())>8500)bidBurst(s)
   lockedUntil=performance.now()+400
  }
  for(const button of document.querySelectorAll('#bid:enabled,#settle')){
