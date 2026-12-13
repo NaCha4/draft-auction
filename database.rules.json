@@ -3,7 +3,7 @@
     "rooms": {
       "$room": {
         ".read": "auth != null && $room.matches(/^[A-Z2-9]{8}$/)",
-        ".write": "auth != null && !data.exists() && $room.matches(/^[A-Z2-9]{8}$/) && newData.child('host').val() === auth.uid && newData.child('game/phase').val() === 'ready' && !newData.hasChild('seats') && !newData.hasChild('players') && !newData.hasChild('presence')",
+        ".write": "auth != null && !data.exists() && $room.matches(/^[A-Z2-9]{8}$/) && newData.child('host').val() === auth.uid && newData.child('game/phase').val() === 'ready' && !newData.hasChild('seats') && !newData.hasChild('players') && !newData.hasChild('presence') && !newData.hasChild('blueTeam') && !newData.hasChild('rpsRound') && !newData.hasChild('rpsReady')",
         ".validate": "newData.hasChildren(['host','names','game','createdAt']) && newData.child('createdAt').isNumber() && newData.child('createdAt').val() <= now",
         "presence": {
           "$uid": {
@@ -61,6 +61,20 @@
               ".validate": "newData.val() === true && newData.parent().parent().parent().parent().parent().child('ballots').child($room).child($turn).child($side).isNumber()"
             }
           }
+        },
+        "rpsReady": {
+          "$turn": {
+            "$side": {
+              ".write": "auth != null && root.child('rooms').child($room).child('game').child('fixedLanes').val() === true && root.child('rooms').child($room).child('game').child('phase').val() === 'done' && !root.child('rooms').child($room).child('blueTeam').exists() && !data.exists() && newData.exists() && $turn === ('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1)) && ($side === '0' || $side === '1') && root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child($side).child('id').val()).val() === auth.uid",
+              ".validate": "newData.val() === now && newData.parent().parent().parent().parent().parent().child('hands').child($room).child($turn).child($side).isNumber()"
+            }
+          }
+        },
+        "rpsRound": {
+          ".write": "auth != null && root.child('rooms').child($room).child('game').child('fixedLanes').val() === true && root.child('rooms').child($room).child('game').child('phase').val() === 'done' && !root.child('rooms').child($room).child('blueTeam').exists() && root.child('hands').child($room).child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).hasChildren(['0','1']) && (root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child('0').child('id').val()).val() === auth.uid || root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child('1').child('id').val()).val() === auth.uid) && root.child('hands').child($room).child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).child('0').val() === root.child('hands').child($room).child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).child('1').val() && now >= root.child('rooms').child($room).child('rpsReady').child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).child('0').val()+2000 && now >= root.child('rooms').child($room).child('rpsReady').child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).child('1').val()+2000 && newData.val() === (root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1)+1"
+        },
+        "blueTeam": {
+          ".write": "auth != null && root.child('rooms').child($room).child('game').child('fixedLanes').val() === true && root.child('rooms').child($room).child('game').child('phase').val() === 'done' && !root.child('rooms').child($room).child('blueTeam').exists() && root.child('hands').child($room).child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).hasChildren(['0','1']) && (newData.val() === 0 || newData.val() === 1) && (((root.child('hands').child($room).child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).child('0').val() - root.child('hands').child($room).child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).child('1').val() + 3) % 3 === 1 && root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child('0').child('id').val()).val() === auth.uid) || ((root.child('hands').child($room).child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).child('1').val() - root.child('hands').child($room).child(('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1))).child('0').val() + 3) % 3 === 1 && root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child('1').child('id').val()).val() === auth.uid))"
         }
       }
     },
@@ -71,6 +85,17 @@
           "$side": {
             ".write": "auth != null && !data.exists() && ($side === '0' || $side === '1') && root.child('rooms').child($room).child('game').child('phase').val() === 'live' && root.child('rooms').child($room).child('game').child('choice').isNumber() && $turn === 'p'+root.child('rooms').child($room).child('game').child('queue/0').val() && now < root.child('rooms').child($room).child('game').child('choiceAt').val()+10000 && root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child($side).child('id').val()).val() === auth.uid",
             ".validate": "(newData.val() === root.child('rooms').child($room).child('game').child('queue/0').val() || newData.val() === root.child('rooms').child($room).child('game').child('choice').val()) && newData.parent().parent().parent().parent().child('rooms').child($room).child('voted').child($turn).child($side).val() === true"
+          }
+        }
+      }
+    },
+    "hands": {
+      "$room": {
+        "$turn": {
+          ".read": "auth != null && data.hasChildren(['0','1'])",
+          "$side": {
+            ".write": "auth != null && root.child('rooms').child($room).child('game').child('fixedLanes').val() === true && root.child('rooms').child($room).child('game').child('phase').val() === 'done' && !root.child('rooms').child($room).child('blueTeam').exists() && !data.exists() && newData.exists() && $turn === ('r'+(root.child('rooms').child($room).child('rpsRound').exists() ? root.child('rooms').child($room).child('rpsRound').val() : 1)) && ($side === '0' || $side === '1') && root.child('rooms').child($room).child('seats').child('p'+root.child('rooms').child($room).child('game').child('teams').child($side).child('id').val()).val() === auth.uid",
+            ".validate": "(newData.val() === 0 || newData.val() === 1 || newData.val() === 2) && newData.parent().parent().parent().parent().child('rooms').child($room).child('rpsReady').child($turn).child($side).val() === now"
           }
         }
       }

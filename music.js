@@ -67,7 +67,7 @@ function syncMusic(){
  if(scene==='room'){
   const s=state
   if(s.phase==='ready')name='lobby'
-  else if(s.phase==='done')name='final'
+  else if(s.phase==='done')name=isFinalDuel(s)?'waiting':'final'
   else if(s.reveal){
    name=s.reveal.picks[0]===s.reveal.picks[1]?'clash':'split'
    offset=(serverNow()-s.reveal.at)/1000

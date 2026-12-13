@@ -86,6 +86,7 @@ function bidControls(s,team,host){
 }
 function laneArena(s,team,host,viewers){
  const live=s.phase==='live',target=s.queue[0],choosing=s.choice!=null
+ const duel=s.fixedLanes&&!live,blue=duel?current.blueTeam??0:0
  const pending=s.queue.filter(i=>!choosing||(i!==target&&i!==s.choice)).sort((a,b)=>a-b)
  const nick=i=>escapeText(s.names[i])
  const wing=(t,side)=>{
@@ -102,6 +103,7 @@ function laneArena(s,team,host,viewers){
      <span class="member">${occupied?(id===t.id?'★ ':'')+nick(id):'–'}${preview?'<small>배정 예정</small>':''}</span></div>`
   }).join('')
   return `<section class="wing ${side} ${leading?'leading':''}"><div class="captain">
+   ${duel&&current.blueTeam!=null?'<strong>'+(side==='blue'?'블루':'레드')+'</strong>':''}
    <b>★ ${nick(t.id)}${team===t?' · 나':''}</b>
    <div>${gold(t.money)} <small>${t.members.length}/${s.names.length/2}</small></div></div>${slots}</section>`
  }
@@ -124,10 +126,10 @@ function laneArena(s,team,host,viewers){
    <div class="price">${gold(s.price)}</div>
    <b class="buyer">${s.winner===null?'입찰 대기':nick(s.winner)+' 팀'}</b></div>
    ${bidControls(s,team,host)}`:
-   '<div class="finish"><span>★</span><b>팀 구성 완료</b></div>'
- return `<div class="arena">
-  <div class="arenaBar"><b>${live?'대기 '+(pending.length-(choosing?0:1))+'명':'최종 팀 구성'}</b><span>${eye} ${viewers}</span></div>
+   duel?duelPanel(s,side):'<div class="finish"><span>★</span><b>팀 구성 완료</b></div>'
+ return `<div class="arena ${isFinalDuel(s)?'neutral':''}">
+  <div class="arenaBar"><b>${live?'대기 '+(pending.length-(choosing?0:1))+'명':isFinalDuel(s)?'진영 선택':'최종 팀 구성'}</b><span>${eye} ${viewers}</span></div>
   ${live&&pending.length?'<div class="pool">'+pool+'</div>':''}
-  <div class="battle">${wing(s.teams[0],'blue')}<div class="stage">${stage}</div>${wing(s.teams[1],'red')}</div>
+  <div class="battle">${wing(s.teams[blue],'blue')}<div class="stage">${stage}</div>${wing(s.teams[1-blue],'red')}</div>
  </div>`
 }

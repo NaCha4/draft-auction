@@ -219,6 +219,7 @@ function render(){
  if(arena){
   main.firstElementChild.classList.add('arenaPanel')
   moveCards(before)
+  bindDuel(s,team)
  }
  if($('#watch'))$('#watch').onclick=()=>{
   if(busy)return
