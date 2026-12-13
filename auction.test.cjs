@@ -1,6 +1,25 @@
-const {createRoom,createLolRoom,eligible,bid,settle,auctionOrder,startAuction,remaining,resolveLane}=require('./auction.js')
+const {createRoom,createLolRoom,createRandomRoom,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane}=require('./auction.js')
 const assert=require('node:assert/strict')
 const roster=Array.from({length:10},(_,i)=>'선수'+i)
+for(const size of [4,5,6]){
+ const s=createRandomRoom(Array.from({length:size*2},(_,i)=>'선수'+i),[0,1],100,10)
+ startAuction(s)
+ const order=s.queue.slice()
+ s.bidAt=500
+ assert.equal(remaining(s,10500),0)
+ for(const id of order){
+  assert.equal(s.queue[0],id)
+  if(id===order[1])assert(bid(s,0,id,11))
+  finishTurn(s)
+ }
+ assert.deepEqual(s.queue,order.filter(id=>id!==order[1]))
+ finishTurn(s)
+ assert.equal(s.teams[1].members[1],order[0])
+ while(s.queue.length)finishTurn(s)
+ assert.equal(s.phase,'done')
+ assert.deepEqual(s.teams.map(t=>t.members.length),[size,size])
+ assert.deepEqual(s.teams.map(t=>t.money),[89,100])
+}
 const timed={phase:'live',winner:null}
 assert.equal(remaining(timed,0),null)
 timed.winner=0

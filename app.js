@@ -177,7 +177,7 @@ function updateCountdown(){
  clock.classList.toggle('urgent',!state.reveal&&seconds<=3)
  clock.querySelector('progress').value=ms
  clock.querySelector('strong').textContent=ms?seconds+'초':
-  !connected?'재연결 대기 중':!current.presence?.[current.host]?'방장 재접속 대기 중':choosing?'선택 마감':'자동 낙찰 중'
+  !connected?'재연결 대기 중':!current.presence?.[current.host]?'방장 재접속 대기 중':choosing?'선택 마감':state.winner!==null?'자동 낙찰 중':isRetry(state)?'자동 배정 중':'맨 뒤로'
  if(choosing&&!ms)document.querySelectorAll('[data-candidate]').forEach(button=>button.disabled=true)
  if($('#offerForm'))$('#offerForm').hidden=!ms
  if(!ms&&host&&connected&&!busy&&Date.now()>=retryAt){
@@ -249,8 +249,9 @@ function render(){
  }
  if($('#release'))$('#release').onclick=()=>act({type:'release'})
  if(arena)stageEffects(s)
- if(live&&lastOffer!==target+'-'+s.price){
-  lastOffer=target+'-'+s.price
+ const offerKey=target+'-'+s.price+'-'+s.log.length
+ if(live&&lastOffer!==offerKey){
+  lastOffer=offerKey
   lockedUntil=performance.now()+400
  }
  for(const button of document.querySelectorAll('#bid:enabled,#settle')){
@@ -259,10 +260,11 @@ function render(){
  }
  if($('#offerForm')){
   const input=$('#amount')
-  if(previous?.dataset.player===String(target)){
+  if(previous?.dataset.player===String(target)&&previous.dataset.turn===String(s.log.length)){
    input.value=previous.value
    if(focused)input.focus({preventScroll:true})
   }
+  input.dataset.turn=String(s.log.length)
   $('#offerForm').onsubmit=e=>{
    e.preventDefault()
    const amount=input.valueAsNumber
@@ -272,11 +274,11 @@ function render(){
   }
  }
  if($('#settle'))$('#settle').onclick=()=>{
-  if(confirm('입찰 없이 무료로 배정할까요?'))act({type:'pass'})
+  if(confirm(s.fixedLanes?'입찰 없이 무료로 배정할까요?':'경매 순서 맨 뒤로 보낼까요?'))act({type:'pass'})
  }
  setScene('room')
- if(live&&s.winner!==null){
-  $('.info').insertAdjacentHTML('beforeend','<div id="countdown"><strong></strong><progress aria-label="낙찰까지 남은 시간" max="'+bidWindow+'"></progress></div>')
+ if(live&&remaining(s,serverNow())!==null){
+  $('.info').insertAdjacentHTML('beforeend','<div id="countdown"><strong></strong><progress aria-label="입찰 남은 시간" max="'+bidWindow+'"></progress></div>')
   clockTick=setInterval(updateCountdown,100)
   updateCountdown()
  }

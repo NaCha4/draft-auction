@@ -67,7 +67,9 @@ function failure(error){
 function encodeGame(s){
  const {names,online,taken,winner,price,bidAt,...game}=s
  if(game.choice!=null&&game.choiceAt==null)game.choiceAt=firebase.database.ServerValue.TIMESTAMP
- return {...game,limit:names.length/s.teams.length,offer:{price,winner:winner??-1}}
+ const offer={price,winner:winner??-1}
+ if(!game.fixedLanes&&game.phase==='live'&&winner==null)offer.at=firebase.database.ServerValue.TIMESTAMP
+ return {...game,limit:names.length/s.teams.length,offer}
 }
 function decodeGame(game,names){
  const {offer,...s}=game
@@ -264,8 +266,8 @@ async function act(msg){
      if(!resolveLane(s,s.reveal.picks))return
      delete s.reveal
     }
-    else if(msg.type==='pass'&&s.phase==='live'&&s.choice==null&&s.winner===null)settle(s)
-    else if(msg.type==='expire'&&s.bidAt===expected.bidAt&&remaining(s,serverNow())===0)settle(s)
+    else if(msg.type==='pass'&&s.phase==='live'&&s.choice==null&&s.winner===null&&s.bidAt==null)finishTurn(s)
+    else if(msg.type==='expire'&&s.bidAt===expected.bidAt&&remaining(s,serverNow())===0)finishTurn(s)
     else return
     return encodeGame(s)
    },undefined,false)

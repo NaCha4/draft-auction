@@ -30,6 +30,11 @@ function moveCards(before){
   return 'translate('+(a.left-b.left+(a.width-b.width)/2)+'px,'+(a.top-b.top+(a.height-b.height)/2)+'px) scale('+(a.width/b.width)+','+(a.height/b.height)+')'
  }
  let delay=0
+ const returned=before.current&&document.querySelector('[data-card="'+before.current+'"]')
+ if(returned&&before.current!==id&&before.cards.get(before.current)?.el.hasAttribute('data-current')){
+  returned.animate([{transform:from(before.cards.get(before.current).box,returned.getBoundingClientRect()),background:'#ffe088'},{transform:'none'}],{duration:440,easing:'ease-out'})
+  delay=320
+ }
  for(const slot of document.querySelectorAll('[data-assigned]')){
   const prior=before.cards.get(slot.dataset.assigned)
   if(!prior)continue
@@ -81,13 +86,14 @@ function bidControls(s,team,host){
     <div class="bidEntry"><label>${coin}<input id="amount" data-player="${s.queue[0]}" type="number" inputmode="numeric" aria-label="입찰 금액" placeholder="입찰 금액" min="${min}" max="${team.money}" step="1" required></label>
     <button class="primary" id="bid">입찰</button></div></form>`
  }
- if(host&&s.winner===null)ui+='<button class="link" id="settle">무입찰 배정</button>'
+ if(host&&s.winner===null&&s.bidAt==null)ui+='<button class="link" id="settle">'+(s.fixedLanes?'무입찰 배정':'맨 뒤로')+'</button>'
  return ui
 }
 function laneArena(s,team,host,viewers){
  const live=s.phase==='live',target=s.queue[0],choosing=s.choice!=null
  const duel=s.fixedLanes&&!live,blue=duel?current.blueTeam??0:0
- const pending=s.queue.filter(i=>!choosing||(i!==target&&i!==s.choice)).sort((a,b)=>a-b)
+ const pending=s.queue.filter(i=>!choosing||(i!==target&&i!==s.choice))
+ if(s.fixedLanes)pending.sort((a,b)=>a-b)
  const nick=i=>escapeText(s.names[i])
  const wing=(t,side)=>{
   const leading=s.winner===t.id
@@ -121,7 +127,7 @@ function laneArena(s,team,host,viewers){
    <small>${picks?(picks[0]===picks[1]?'경매 시작':'팀 배정'):'선택 '+(Number(!!votes[0])+Number(!!votes[1]))+'/2 · 미선택 시 랜덤'}</small>
   </section>`:live?`<div class="info">
    <div class="showcase" data-current="${target}"><div class="sprite">${portrait(target)}</div>
-    <div><strong class="classTag">${s.fixedLanes?roleGlyph(laneOf(target))+lanes[laneOf(target)]:matchLabel(s)} · 경매 중</strong>
+    <div><strong class="classTag">${s.fixedLanes?roleGlyph(laneOf(target))+lanes[laneOf(target)]:matchLabel(s)} · ${isRetry(s)?'재경매':'경매 중'}</strong>
     <div class="fighter">${nick(target)}</div></div></div>
    <div class="price">${gold(s.price)}</div>
    <b class="buyer">${s.winner===null?'입찰 대기':nick(s.winner)+' 팀'}</b></div>

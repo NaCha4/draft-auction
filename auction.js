@@ -1,7 +1,7 @@
 const lanes=['탑','정글','미드','원딜','서폿']
 const bidWindow=10000
 function remaining(s,now){
- if(s.phase!=='live'||s.winner===null)return null
+ if(s.phase!=='live'||(s.winner===null&&(s.fixedLanes||s.bidAt==null)))return null
  // A live bid from before timed auctions has already passed its deadline.
  return Math.max(0,Math.min(bidWindow,(s.bidAt??0)+bidWindow-now))
 }
@@ -95,6 +95,20 @@ function auctionOrder(s){
   return true
  })
 }
+function isRetry(s,player=s.queue[0]){
+ return !s.fixedLanes&&s.log.some(entry=>entry.deferred&&entry.player===player)
+}
+function finishTurn(s){
+ if(s.phase!=='live'||s.choice!=null)return
+ if(!s.fixedLanes&&s.winner===null&&!isRetry(s)){
+  const player=s.queue.shift()
+  s.queue.push(player)
+  s.log.unshift({player,price:0,deferred:true})
+  delete s.bidAt
+  return
+ }
+ settle(s)
+}
 function settle(s){
  if(s.phase!=='live'||s.choice!=null)return
  const choices=s.teams.filter(t=>eligible(s,t))
@@ -113,4 +127,4 @@ function settle(s){
  if(!s.queue.length)s.phase='done'
  prepareLane(s)
 }
-if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,eligible,bid,settle,auctionOrder,startAuction,remaining,resolveLane}
+if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,createRandomRoom,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane}
