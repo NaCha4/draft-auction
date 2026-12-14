@@ -5,6 +5,7 @@ const harmony={
  Bb:[46,50,53,57],A:[45,49,52,57],Bm:[47,50,54,57]
 }
 const themes={
+ matchup:{bpm:120,chords:'Dm',voice:'triangle',beat:true,melody:[62,69,74,77,81,0,86,0]},
  opening:{bpm:120,chords:'Dm Bb F C Dm A',voice:'triangle',beat:true,melody:[
   62,0,69,74,0,77,76,69, 70,0,74,77,0,82,81,77,
   69,0,72,77,0,81,84,81, 79,0,76,72,0,76,79,84,
@@ -68,9 +69,13 @@ function stopMusic(){
 function syncMusic(){
  if(!levels.music||document.hidden||audio?.state!=='running')return stopMusic()
  let name=scene,key=scene,offset=0,duration=Infinity
+ if(scene==='matchup'){
+  offset=(serverNow()-state.choiceAt)/1000
+  duration=laneVsDuration/1000
+ }
  if(scene==='opening'){
   offset=(serverNow()-state.introAt)/1000
-  duration=introDuration(state)/1000
+  duration=introDuration/1000
  }
  if(scene==='room'){
   const s=state

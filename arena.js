@@ -6,7 +6,7 @@ const rolePaths=[
  'M2 2l8 6 2 8 2-8 8-6-4 10 5-3-4 8-7 6-7-6-4-8 5 3z',
  'M2 2h12L2 14zm0 17L19 2h4v4L6 23H2zm9 4 12-12v12z',
  'M2 2h10v10H2zm20 0v20H2l5-5h10V7z',
- 'M1 4h7l4 4 4-4h7l-4 6h-4l2 5-5 7-5-7 2-5H5z'
+ 'M10 1h4v2h2v3h-2v2h-4V6H8V3h2zM10 10h4v9h-1v4h-2v-4h-1zM0 3h2v2h3v2h2v2h2v4H6v3H3v2H1v-5h2v-2H1V8H0zM24 3h-2v2h-3v2h-2v2h-2v4h3v3h3v2h2v-5h-2v-2h2V8h1z'
 ]
 const roleGlyph=i=>'<svg viewBox="0 0 24 24" class="roleGlyph" aria-hidden="true"><path fill="currentColor" d="'+rolePaths[i]+'"/></svg>'
 const laneOf=i=>Math.floor(i/2)
@@ -126,12 +126,13 @@ function laneArena(s,team,host,viewers){
     <span class="sprite">${portrait(i)}</span><span class="fighter">${nick(i)}</span>${badges(i)}</button>`).join('')}</div>
    <div id="countdown"><strong></strong><progress aria-label="남은 시간" max="${picks?2000:10000}"></progress></div>
    <small>${picks?(picks[0]===picks[1]?'경매 시작':'팀 배정'):'선택 '+(Number(!!votes[0])+Number(!!votes[1]))+'/2 · 미선택 시 랜덤'}</small>
+   ${s.quickBid&&!picks?'<small style="display:block">같은 선수 선택 시 먼저 누른 팀이 '+gold(lanePrice)+' 자동 입찰</small>':''}
   </section>`:live?`<div class="info">
    <div class="showcase" data-current="${target}"><div class="sprite">${portrait(target)}</div>
     <div><strong class="classTag">${s.fixedLanes?roleGlyph(laneOf(target))+lanes[laneOf(target)]:matchLabel(s)} · ${isRetry(s)?'재경매':'경매 중'}</strong>
     <div class="fighter">${nick(target)}</div></div></div>
    <div class="price">${gold(s.price)}</div>
-   <b class="buyer">${s.winner===null?'입찰 대기':nick(s.winner)+' 팀'}</b></div>
+   <b class="buyer">${s.winner===null?'입찰 대기':nick(s.winner)+' 팀'+(s.quickBid&&s.price===lanePrice?' · 선착 입찰':'')}</b></div>
    ${bidControls(s,team,host)}`:
    duel?duelPanel(s,side):'<div class="finish"><span>★</span><b>팀 구성 완료</b></div>'
  return `<div class="arena ${isFinalDuel(s)?'neutral':''}">
