@@ -43,10 +43,36 @@ Test-Access admin PUT /game $game $false
 $game.teams[0]=@{id=2;money=40;members=@(2)}
 $game.queue=@(0,3)
 Test-Access alice PUT /game $game $false
+$stamp=@{'.sv'='timestamp'}
+Test-Access alice PUT /game/introAt $stamp $false
+Test-Access admin PUT /game/introAt 1 $false
+Test-Access admin PUT /game/introAt $stamp
+Test-Access admin PUT /game/introAt $stamp $false
+Test-Access admin PUT /game/leaders @(0,1) $false
+Test-Access admin PUT /game $game $false
+Test-Access bob PATCH /game @{introAt=$null} $false
+Test-Access admin PATCH /game @{introAt=$null}
+Test-Access admin PUT /game/introAt $stamp
+# Start a second opening on the same clock to verify the longer lane preview.
+$randomRoom=$room
+$laneRoom=$room='LANE'+$randomRoom.Substring(4)
+$laneLease='test-lease--'+$laneRoom
+$laneGame=@{phase='ready';fixedLanes=$true;teams=@(@{id=0;money=40;members=@(0)},@{id=1;money=40;members=@(1)});queue=@(2,3);limit=2;step=10;offer=@{price=0;winner=-1}}
+$laneData=$data.Clone()
+$laneData.game=$laneGame
+$laneData.lease=$laneLease
+Test-Access admin PATCH / @{"rooms/$room"=$laneData;"leases/$laneLease"=$true;"targets/$laneLease"=$room}
+Test-Access admin PUT /game/introAt $stamp
+$laneGame.phase='live'
+$laneGame.choice=3
+$laneGame.choiceAt=$stamp
+Start-Sleep -Seconds 6
+Test-Access admin PUT /game $laneGame $false
+$room=$randomRoom
 Test-Access admin PUT /game $game
+Test-Access admin PUT /game/introAt $stamp $false
 Test-Access admin PUT /game/leaders @(0,1) $false
 Test-Access alice PUT /game/teams/0/money 500 $false
-$stamp=@{'.sv'='timestamp'}
 $bid=@{winner=2;index=0;price=10;base=0;target=0}
 Test-Access carol PUT /game/offer $bid $false
 $bid.at=$stamp
@@ -71,3 +97,5 @@ Test-Access admin PUT /game $game
 Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=10;base=0;target=3} $false
 Test-Access carol PUT /game/offer $bid $false
 Test-Access carol PUT /game/offer @{at=$stamp;winner=2;index=0;price=10;base=0;target=3}
+$room=$laneRoom
+Test-Access admin PUT /game $laneGame

@@ -1,6 +1,22 @@
-const {createRoom,createLolRoom,createRandomRoom,changeLeaders,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane}=require('./auction.js')
+const {createRoom,createLolRoom,createRandomRoom,changeLeaders,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane,introFrame}=require('./auction.js')
 const assert=require('node:assert/strict')
 const roster=Array.from({length:10},(_,i)=>'선수'+i)
+for(const fixed of [true,false]){
+ const room=createLolRoom(roster,[0,1],100,10,fixed)
+ room.introAt=10000
+ const duration=fixed?12000:5000
+ assert.deepEqual(introFrame(room,9999),{left:duration,lane:null,finale:false})
+ for(let i=0;i<5;i++){
+  for(const at of [11200,13199])assert.equal(introFrame(room,at+i*2000).lane,fixed?i:null)
+ }
+ assert.deepEqual(introFrame(room,10000+duration-800),{left:800,lane:null,finale:true})
+ assert.equal(introFrame(room,10000+duration).left,0)
+ assert.equal(remaining(room,10000),null)
+ assert(!bid(room,0,room.queue[0],10))
+ startAuction(room)
+ assert.equal(room.introAt,undefined)
+ assert.equal(room.phase,'live')
+}
 for(const size of [4,5,6]){
  const names=Array.from({length:size*2},(_,i)=>'선수'+i)
  const s=createRandomRoom(names,[0,1],120,15)
