@@ -44,15 +44,8 @@ const themes={
 }
 for(const theme of Object.values(themes))theme.chords=theme.chords.split(' ').map(name=>harmony[name])
 const pitch=midi=>440*2**((midi-69)/12)
-let track,scene='home',previousSales
+let track,scene='home'
 function setScene(next){
- if(next==='room'){
-  const count=state.log.length
-  if(previousSales!=null&&count>previousSales&&state.log[0].price>0&&!document.hidden){
-   chime([392,494,587,784],.055,'sine')
-  }
-  previousSales=count
- }
  scene=next
  syncMusic()
 }

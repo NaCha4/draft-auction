@@ -59,7 +59,7 @@ function showLaneVs(s){
    ${player(s.queue[0])}<b class="vsMark">VS</b>${player(s.choice)}
   </section>`
   setScene('matchup')
-  chime([196,294,392],.06)
+  if(!$('.laneSale'))chime([196,294,392],.06)
  }
  clockTick=setInterval(()=>{
   if(serverNow()>=choiceOpensAt(s))render()

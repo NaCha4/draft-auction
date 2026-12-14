@@ -243,6 +243,7 @@ function editLeaders(s,name){
 }
 function render(){
  clearInterval(clockTick)
+ showNewSale(state)
  const previous=$('#amount'),focused=previous&&document.activeElement===previous
  const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
  const leader=i=>s.teams.some(t=>t.id===i)

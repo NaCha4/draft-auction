@@ -60,8 +60,8 @@ main:has(.arenaPanel){grid-template-columns:minmax(0,1fr);padding:76px 16px 48px
 .fighter{font-size:24px;font-weight:bold;margin-top:5px}
 .price{font-size:29px;margin:15px 0 5px}
 .buyer{display:block;font-size:16px}
-.firstBuyer,.firstBidFlash{--team:#204da5;--edge:#69caff;--from:-1;color:white}
-.firstBuyer.side1,.firstBidFlash.side1{--team:#a32348;--edge:#ff9290;--from:1}
+.firstBuyer,.firstBidFlash,.saleFlash{--team:#204da5;--edge:#69caff;--from:-1;color:white}
+.firstBuyer.side1,.firstBidFlash.side1,.saleFlash.side1{--team:#a32348;--edge:#ff9290;--from:1}
 .firstBuyer{width:fit-content;max-width:100%;margin:auto;padding:5px 9px 6px;border-radius:7px;background:var(--team);box-shadow:inset 0 2px var(--edge),0 2px var(--ink);line-height:1.45}
 .firstBuyer span{color:#ffea82;white-space:nowrap}
 .firstBidFlash{position:fixed;z-index:1050;pointer-events:none;top:max(14px,env(safe-area-inset-top));inset-inline:0;margin:auto;width:fit-content;max-width:calc(100% - 20px);display:flex;align-items:center;gap:16px;padding:10px 22px;
@@ -86,6 +86,38 @@ main:has(.arenaPanel){grid-template-columns:minmax(0,1fr);padding:76px 16px 48px
  .firstBuyer{padding:4px 6px}
 }
 @media(prefers-reduced-motion:reduce){.firstBidFlash{animation:none}}
+.saleFlash{position:fixed;z-index:1060;pointer-events:none;inset-inline:0;top:max(14px,env(safe-area-inset-top));margin:auto;width:fit-content;max-width:calc(100% - 20px);
+ display:flex;align-items:center;gap:.6em;padding:.4em .8em;border:3px solid #ffdb65;border-radius:12px;
+ background:linear-gradient(115deg,transparent 43%,#fff7 50%,transparent 57%) 115% 0/240% 100%,linear-gradient(110deg,var(--team) 48%,#151638 89%);
+ box-shadow:0 0 0 3px var(--ink),0 6px var(--ink),inset 0 4px var(--edge),0 0 22px #ffcb4599;
+ font-size:clamp(18px,2.4vw,29px);text-shadow:0 2px #101536;line-height:1.25;animation:saleShine var(--duration) both}
+.saleFlash.laneSale{top:auto;bottom:max(16px,env(safe-area-inset-bottom))}
+.saleFlash .portrait{width:2.25em;flex:none;filter:drop-shadow(0 3px #10132d99)}
+.saleFlash div{text-align:left;overflow-wrap:anywhere;min-width:0}
+.saleFlash span{font-size:.7em;color:#fff0ad;font-weight:bold}
+.saleFlash strong{display:block}
+.saleStamp{flex:none;transform:rotate(-8deg);color:#532515;background:#ffcf44;text-shadow:0 1px #fff39d;box-shadow:inset 0 0 0 2px #fff1a3,0 3px #ac5320;
+ border:2px solid #452038;border-radius:6px;padding:.18em .34em;animation:saleStamp .34s both}
+.salePrice{display:flex;align-items:center;gap:.18em;color:#ffe16d;white-space:nowrap}
+@keyframes saleStamp{from{transform:scale(2.1) rotate(-20deg);opacity:0}70%{transform:scale(.85) rotate(-5deg)}}
+@keyframes saleShine{
+ 0%,100%{opacity:0;transform:scale(.82)}
+ 9%,89%{opacity:1;transform:none}
+ 55%,100%{background-position:-15% 0,center}
+}
+@media(max-width:740px){
+ .saleFlash{display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;padding:6px 9px;gap:3px 7px;font-size:16px;text-align:left;overflow-wrap:anywhere}
+ .saleFlash div{display:contents}
+ .saleFlash .portrait{grid-area:1/1/3/2;width:34px}
+ .saleStamp{grid-area:1/2;font-size:12px;padding:1px 4px;text-align:center}
+ .saleFlash span{grid-area:1/3/2/-1;font-size:13px}
+ .saleFlash strong{grid-area:2/2/3/4}
+ .salePrice{grid-area:2/4;font-size:14px}
+}
+@media(max-aspect-ratio:4/5){
+ body:has(.laneSale) #laneVs .vsTeam:last-child{padding-bottom:min(13vh,96px)}
+}
+@media(prefers-reduced-motion:reduce){.saleFlash,.saleStamp{animation:none}}
 .stage #countdown{display:flex;align-items:center;gap:10px;justify-content:center}
 .stage #countdown strong{flex:none;max-width:75%;font-size:17px}
 .stage #countdown progress{margin:0;min-width:0;max-width:60%;height:20px}

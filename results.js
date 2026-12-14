@@ -94,7 +94,7 @@ function bindResults(s){
   finally{button.disabled=false}
  }
  // Let the last card movement or side selection finish before opening.
- resultTimeout=setTimeout(()=>{if(resultKey===key&&$('#seeResults'))show()},900)
+ resultTimeout=setTimeout(()=>{if(resultKey===key&&$('#seeResults'))show()},$('.saleFlash')?saleDuration:900)
 }
 
 async function resultImage(result){
