@@ -60,11 +60,12 @@ function stopMusic(){
  setTimeout(()=>bus.disconnect(),220)
 }
 function syncMusic(){
- if(demo?.paused||!levels.music||document.hidden||audio?.state!=='running')return stopMusic()
+ if(scene==='sale'||demo?.paused||!levels.music||document.hidden||audio?.state!=='running')return stopMusic()
  let name=scene,key=scene,offset=0,duration=Infinity
  if(scene==='matchup'){
-  offset=(serverNow()-state.choiceAt)/1000
-  duration=laneVsDuration/1000
+  const start=laneVsStartsAt(state)
+  offset=(serverNow()-start)/1000
+  duration=(choiceOpensAt(state)-start)/1000
  }
  if(scene==='opening'){
   offset=(serverNow()-state.introAt)/1000

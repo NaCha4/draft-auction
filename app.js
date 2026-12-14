@@ -264,7 +264,7 @@ function render(){
  if(live&&s.fixedLanes&&s.quickBid&&s.choice!=null&&!s.reveal&&serverNow()<choiceOpensAt(s)){
   if(dialog.open)dialog.close()
   hideSpeech()
-  showLaneVs(s)
+  showLaneIntro(s)
   return
  }
  if(ready&&!s.fixedLanes&&Number.isFinite(s.introAt)){

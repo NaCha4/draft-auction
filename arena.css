@@ -91,7 +91,6 @@ main:has(.arenaPanel){grid-template-columns:minmax(0,1fr);padding:76px 16px 48px
  background:linear-gradient(115deg,transparent 43%,#fff7 50%,transparent 57%) 115% 0/240% 100%,linear-gradient(110deg,var(--team) 48%,#151638 89%);
  box-shadow:0 0 0 3px var(--ink),0 6px var(--ink),inset 0 4px var(--edge),0 0 22px #ffcb4599;
  font-size:clamp(18px,2.4vw,29px);text-shadow:0 2px #101536;line-height:1.25;animation:saleShine var(--duration) both}
-.saleFlash.laneSale{top:auto;bottom:max(16px,env(safe-area-inset-bottom))}
 .saleFlash .portrait{width:2.25em;flex:none;filter:drop-shadow(0 3px #10132d99)}
 .saleFlash div{text-align:left;overflow-wrap:anywhere;min-width:0}
 .saleFlash span{font-size:.7em;color:#fff0ad;font-weight:bold}
@@ -114,9 +113,18 @@ main:has(.arenaPanel){grid-template-columns:minmax(0,1fr);padding:76px 16px 48px
  .saleFlash strong{grid-area:2/2/3/4}
  .salePrice{grid-area:2/4;font-size:14px}
 }
-@media(max-aspect-ratio:4/5){
- body:has(.laneSale) #laneVs .vsTeam:last-child{padding-bottom:min(13vh,96px)}
-}
+#laneAward{position:fixed;inset:0;z-index:10;display:grid;place-items:center;
+ background:repeating-conic-gradient(#ffde7a08 0deg 9deg,transparent 9deg 18deg),radial-gradient(ellipse,#424177,#080d28 74%)}
+.saleFlash.laneSale{position:static;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;
+ gap:.35em .9em;padding:.85em 1.15em;font-size:clamp(16px,min(4.8vw,6vh),40px);animation:awardIn .15s ease-out both}
+.laneSale .portrait{grid-area:1/1/4/2;width:3.8em}
+.laneSale .saleStamp{grid-area:1/2;justify-self:start;font-size:.85em;animation-duration:.18s}
+.laneSale div{display:block;grid-area:2/2}
+.laneSale span{font-size:.8em}
+.laneSale strong{display:block;font-size:1.25em}
+.laneSale .salePrice{grid-area:3/2;font-size:1em}
+@keyframes awardIn{from{transform:scale(.9);opacity:.4}}
+@media(prefers-reduced-motion:reduce){.saleFlash.laneSale{animation:none}}
 @media(prefers-reduced-motion:reduce){.saleFlash,.saleStamp{animation:none}}
 .stage #countdown{display:flex;align-items:center;gap:10px;justify-content:center}
 .stage #countdown strong{flex:none;max-width:75%;font-size:17px}

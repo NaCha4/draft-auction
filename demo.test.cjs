@@ -35,6 +35,16 @@ for(const fixed of [true,false]){
  assert.equal(last.state.phase,'done')
  assert(last.state.teams.every(team=>team.members.length===5))
  if(fixed){
+  // First lane, paid sale, free split, paid sale. Voting always gets the full ten seconds.
+  const intros=Array.from(frames.filter(({state:s,time})=>s.choiceAt===time))
+  assert.deepEqual(intros.map(({state:s,time})=>context.laneVsStartsAt(s)-time),[0,1000,0,1000])
+  const clock=vm.runInContext('demo={time:0}',context)
+  for(const {state:s,time} of intros){
+   clock.time=time+2000
+   assert.equal(context.choiceTime(s),10000)
+   clock.time+=10000
+   assert.equal(context.choiceTime(s),0)
+  }
   assert(frames.some(frame=>frame.state.reveal))
   assert(frames.some(frame=>frame.effect==='reversal'))
   const openings=Array.from(frames.filter(frame=>frame.state.price===10))

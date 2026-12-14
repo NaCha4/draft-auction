@@ -50,18 +50,31 @@ function showIntro(s){
  tick()
 }
 
-function showLaneVs(s){
+function showLaneIntro(s){
  const lane=laneOf(s.queue[0])
- if(!$('#laneVs')||$('#laneVs').dataset.lane!==String(lane)){
+ const vsAt=laneVsStartsAt(s)
+ const selling=serverNow()<vsAt&&vsAt>s.choiceAt
+ if(selling){
+  if($('#laneAward')?.dataset.lane!==String(lane)){
+   const banner=saleBanner(s)
+   if(banner){
+    banner.classList.add('laneSale')
+    main.innerHTML=`<section id="laneAward" data-lane="${lane}"></section>`
+    $('#laneAward').append(banner)
+    setScene('sale')
+   }
+  }
+ }else if($('#laneVs')?.dataset.lane!==String(lane)){
   const player=id=>`<div class="vsTeam">${portrait(id)}<strong>${escapeText(s.names[id])}</strong></div>`
   main.innerHTML=`<section id="laneVs" data-lane="${lane}" role="dialog" aria-modal="true" aria-label="${lanes[lane]} 선수 소개">
    <span>${roleGlyph(lane)} ${lanes[lane]}</span>
    ${player(s.queue[0])}<b class="vsMark">VS</b>${player(s.choice)}
   </section>`
   setScene('matchup')
-  if(!$('.laneSale'))chime([196,294,392],.06)
+  chime([196,294,392],.06)
  }
+ const next=selling?vsAt:choiceOpensAt(s)
  clockTick=setInterval(()=>{
-  if(serverNow()>=choiceOpensAt(s))render()
+  if(serverNow()>=next)render()
  },50)
 }
