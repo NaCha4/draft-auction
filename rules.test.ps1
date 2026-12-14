@@ -53,7 +53,7 @@ Test-Access admin PUT /game $game $false
 Test-Access bob PATCH /game @{introAt=$null} $false
 Test-Access admin PATCH /game @{introAt=$null}
 Test-Access admin PUT /game/introAt $stamp
-# Start a second opening on the same clock to verify the longer lane preview.
+# Lane rooms go straight into the first matchup.
 $randomRoom=$room
 $laneRoom=$room='LANE'+$randomRoom.Substring(4)
 $laneLease='test-lease--'+$laneRoom
@@ -62,12 +62,35 @@ $laneData=$data.Clone()
 $laneData.game=$laneGame
 $laneData.lease=$laneLease
 Test-Access admin PATCH / @{"rooms/$room"=$laneData;"leases/$laneLease"=$true;"targets/$laneLease"=$room}
-Test-Access admin PUT /game/introAt $stamp
+Test-Access alice PATCH '' @{'players/alice'='p0';'seats/p0'='alice'}
+Test-Access bob PATCH '' @{'players/bob'='p1';'seats/p1'='bob'}
 $laneGame.phase='live'
+$laneGame.quickBid=$true
 $laneGame.choice=3
 $laneGame.choiceAt=$stamp
+Test-Access admin PUT /game $laneGame
+$first=@{"ballots/$room/p2/1"=3;"rooms/$room/voted/p2/1"=$true;"rooms/$room/voted/p2/last"=1}
+$second=@{"ballots/$room/p2/0"=3;"rooms/$room/voted/p2/0"=$true;"rooms/$room/voted/p2/last"=0}
+Test-Access bob PATCH / $first $false
 Start-Sleep -Seconds 6
+Test-Access bob PUT /voted/p2/last 1 $false
+Test-Access alice PATCH / $first $false
+Test-Access bob PATCH / @{"ballots/$room/p2/1"=3;"rooms/$room/voted/p2/1"=$true} $false
+Test-Access bob PATCH / $first
+Test-Access alice PATCH / $second
+Test-Access bob PUT /voted/p2/last 1 $false
+$laneGame.Remove('choice')
+$laneGame.Remove('choiceAt')
+$laneGame.queue=@(3,2)
+$laneGame.offer=@{winner=0;index=0;price=10;target=3;base=0;at=$stamp}
 Test-Access admin PUT /game $laneGame $false
+$laneGame.offer.winner=1
+$laneGame.offer.index=1
+$laneGame.offer.price=20
+Test-Access admin PUT /game $laneGame $false
+$laneGame.offer.price=10
+Test-Access admin PUT /game $laneGame
+Test-Access alice PUT /game/offer @{at=$stamp;winner=0;index=0;price=20;base=10;target=3}
 $room=$randomRoom
 Test-Access admin PUT /game $game
 Test-Access admin PUT /game/introAt $stamp $false
@@ -97,5 +120,3 @@ Test-Access admin PUT /game $game
 Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=10;base=0;target=3} $false
 Test-Access carol PUT /game/offer $bid $false
 Test-Access carol PUT /game/offer @{at=$stamp;winner=2;index=0;price=10;base=0;target=3}
-$room=$laneRoom
-Test-Access admin PUT /game $laneGame

@@ -70,6 +70,9 @@ function encodeGame(s){
  const {names,online,taken,winner,price,bidAt,...game}=s
  if(game.choice!=null&&game.choiceAt==null)game.choiceAt=firebase.database.ServerValue.TIMESTAMP
  const offer={price,winner:winner??-1}
+ if(winner!=null){
+  Object.assign(offer,{base:0,index:s.teams.findIndex(t=>t.id===winner),target:s.queue[0],at:firebase.database.ServerValue.TIMESTAMP})
+ }
  if(!game.fixedLanes&&game.phase==='live'&&winner==null)offer.at=firebase.database.ServerValue.TIMESTAMP
  return {...game,limit:names.length/s.teams.length,offer}
 }
@@ -210,7 +213,7 @@ async function connect(initial){
 const roundKey=s=>'p'+s.queue[0]
 const votesFor=s=>current.voted?.[roundKey(s)]||{}
 function choiceTime(s){
- return Math.min(10000,Math.max(0,s.choiceAt+10000-serverNow()))
+ return Math.min(bidWindow,Math.max(0,choiceOpensAt(s)+bidWindow-serverNow()))
 }
 function bothVoted(s){
  const votes=votesFor(s)
@@ -240,9 +243,11 @@ async function act(msg){
    for(const i of state.taken)if(!state.online.includes(i))free(i)
   }else if(msg.type==='vote'){
    const side=state.teams.findIndex(t=>t.id===me)
-   if(side<0||state.choice==null||votesFor(state)[side]||!choiceTime(state)||![state.queue[0],state.choice].includes(msg.id))return
+   if(side<0||state.choice==null||serverNow()<choiceOpensAt(state)||votesFor(state)[side]||!choiceTime(state)||![state.queue[0],state.choice].includes(msg.id))return
    const key=roundKey(state)+'/'+side
-   await room.root.update({['ballots/'+code+'/'+key]:msg.id,['rooms/'+code+'/voted/'+key]:true})
+   const vote={['ballots/'+code+'/'+key]:msg.id,['rooms/'+code+'/voted/'+key]:true}
+   if(state.quickBid)vote['rooms/'+code+'/voted/'+roundKey(state)+'/last']=side
+   await room.root.update(vote)
    return
   }else if(msg.type==='bid'){
    if(remaining(state,serverNow())===0)return toast('입찰이 마감됐어요.')
@@ -289,15 +294,17 @@ async function act(msg){
     const s=decodeGame(game,expected.names)
     if(s.phase!==expected.phase||s.queue[0]!==expected.queue[0]||s.price!==expected.price||s.winner!==expected.winner)return
     if(msg.type==='start'&&s.phase==='ready'){
-     if(s.introAt==null||s.introAt!==expected.introAt||introFrame(s,serverNow()).left)return
+     if(!s.fixedLanes&&(s.introAt==null||s.introAt!==expected.introAt||introLeft(s,serverNow())))return
      if(!s.teams.every((t,i)=>t.id===expected.teams[i].id&&expected.online.includes(t.id)))return
      startAuction(s)
     }
     else if(msg.type==='reveal'&&!s.reveal&&s.choice===expected.choice&&s.choiceAt===expected.choiceAt){
-     s.reveal={picks,at:firebase.database.ServerValue.TIMESTAMP}
+     if(s.quickBid&&picks[0]===picks[1]){
+      if(!resolveLane(s,picks,votesFor(expected)))return
+     }else s.reveal={picks,at:firebase.database.ServerValue.TIMESTAMP}
     }
     else if(msg.type==='resolve'&&s.reveal&&s.reveal.at===expected.reveal?.at&&serverNow()>=s.reveal.at+2000){
-     if(!resolveLane(s,s.reveal.picks))return
+     if(!resolveLane(s,s.reveal.picks,votesFor(expected)))return
      delete s.reveal
     }
     else if(msg.type==='pass'&&s.phase==='live'&&s.choice==null&&s.winner===null&&s.bidAt==null)finishTurn(s)

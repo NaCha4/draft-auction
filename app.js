@@ -104,8 +104,8 @@ function setup(lol){
  ${lol?'<div class="row"><strong>참가자 10명 · 라인 지정</strong></div>':
  `<div class="row" role="group" aria-label="팀 인원">${[4,5,6].map(n=>`<button type="button" data-size="${n}">${n}대${n}</button>`).join('')}</div>`}
  <div class="fields">
- <label>팀당 포인트<input id="budget" type="number" min="1" max="1000000" value="1000" required></label>
- <label>최소 시작가<input id="step" type="number" min="1" value="10" required></label></div>
+ <label>팀당 포인트<input id="budget" type="number" min="${lol?lanePrice:1}" max="1000000" value="1000" required></label>
+ <label>${lol?'자동 첫 입찰':'최소 시작가'}<input id="step" type="number" min="1" value="10" ${lol?'readonly':'required'}></label></div>
  <div class="row"><b id="summary" aria-live="polite"></b></div>
  <div id="roster">${rows.map((lane,j)=>`<div class="pair"><b>${lane}</b>${[2*j,2*j+1].map(i=>`<div class="slot"><input required maxlength="16" autocomplete="off" id="player${i}"><button type="button" tabindex="-1" data-i="${i}" aria-pressed="false">☆</button></div>`).join('')}</div>`).join('')}</div>
  <button class="primary wide">경매방 만들기</button></form>
@@ -247,7 +247,13 @@ function render(){
  const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
  const leader=i=>s.teams.some(t=>t.id===i)
  const ready=s.phase==='ready',live=s.phase==='live',target=s.queue[0]
- if(ready&&Number.isFinite(s.introAt)){
+ if(live&&s.fixedLanes&&s.quickBid&&s.choice!=null&&!s.reveal&&serverNow()<choiceOpensAt(s)){
+  if(dialog.open)dialog.close()
+  hideSpeech()
+  showLaneVs(s)
+  return
+ }
+ if(ready&&!s.fixedLanes&&Number.isFinite(s.introAt)){
   if(dialog.open)dialog.close()
   showIntro(s)
   return
@@ -262,7 +268,7 @@ function render(){
   if(!ready)html+='<details class="joinLate"><summary>참가자 선택</summary>'
   html+='<h3 style="margin-top:18px">'+(me===null&&!watching?'이름 또는 관전자를 선택하세요':'참가자')+'</h3><div class="grid">'+s.names.map((n,i)=>'<button data-pick="'+i+'" aria-pressed="'+(me===i)+'" '+(s.taken.includes(i)?'disabled':'')+' class="'+(s.online.includes(i)?'selected':'')+'">'+(leader(i)?'★ ':'')+name(i)+(me===i?' · 나':s.online.includes(i)?' ✓':s.taken.includes(i)?' (부재)':'')+'</button>').join('')+'</div>'
   html+='<button id="watch" class="wide '+(watching?'selected':'')+'" style="margin:0 0 16px;font-size:18px" aria-pressed="'+watching+'">'+eye+' 관전자 '+viewers+'명'+(watching?' ✓':'')+'</button>'
-  html+='<small>★ 입찰자(팀장) · ✓ 접속 중 · 최소 시작가 '+gold(s.step)+'</small>'
+  html+='<small>★ 입찰자(팀장) · ✓ 접속 중 · '+(s.fixedLanes?'자동 첫 입찰 '+gold(lanePrice):'최소 시작가 '+gold(s.step))+'</small>'
   if(!ready)html+='</details>'
  }
  if(ready){
@@ -304,7 +310,7 @@ function render(){
   act({type:'pick',i:+b.dataset.pick})
  })
  if($('#editLeaders'))$('#editLeaders').onclick=()=>editLeaders(s,name)
- if($('#start'))$('#start').onclick=()=>act({type:'intro'})
+ if($('#start'))$('#start').onclick=()=>act({type:s.fixedLanes?'start':'intro'})
  if(s.choice!=null){
   document.querySelectorAll('[data-candidate]:enabled').forEach(button=>button.onclick=()=>{
    if(busy||!connected||!choiceTime(s))return

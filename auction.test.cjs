@@ -1,21 +1,46 @@
-const {createRoom,createLolRoom,createRandomRoom,changeLeaders,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane,introFrame}=require('./auction.js')
+const {createRoom,createLolRoom,createRandomRoom,changeLeaders,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane,introLeft,choiceOpensAt}=require('./auction.js')
 const assert=require('node:assert/strict')
 const roster=Array.from({length:10},(_,i)=>'선수'+i)
 for(const fixed of [true,false]){
  const room=createLolRoom(roster,[0,1],100,10,fixed)
  room.introAt=10000
- const duration=fixed?12000:5000
- assert.deepEqual(introFrame(room,9999),{left:duration,lane:null,finale:false})
- for(let i=0;i<5;i++){
-  for(const at of [11200,13199])assert.equal(introFrame(room,at+i*2000).lane,fixed?i:null)
- }
- assert.deepEqual(introFrame(room,10000+duration-800),{left:800,lane:null,finale:true})
- assert.equal(introFrame(room,10000+duration).left,0)
+ assert.equal(introLeft(room,10000),5000)
+ assert.equal(introLeft(room,15000),0)
  assert.equal(remaining(room,10000),null)
  assert(!bid(room,0,room.queue[0],10))
  startAuction(room)
  assert.equal(room.introAt,undefined)
  assert.equal(room.phase,'live')
+}
+for(const first of [0,1])for(const player of [2,3]){
+ const room=createLolRoom(roster,[0,1],100,25,true)
+ startAuction(room)
+ room.choiceAt=5000
+ assert.equal(choiceOpensAt(room),7000)
+ assert(resolveLane(room,[player,player],{0:true,1:true,last:1-first}))
+ assert.equal(room.price,10)
+ assert.equal(room.winner,first)
+ assert.equal(room.queue[0],player)
+ assert.equal(room.teams[first].money,100)
+ room.bidAt=7500
+ assert.equal(remaining(room,7500),10000)
+ assert.equal(remaining(room,17499),1)
+ assert.equal(remaining(room,17500),0)
+ assert(!bid(room,first,player,20))
+ assert(!bid(room,1-first,player,19))
+ assert(bid(structuredClone(room),1-first,player,20))
+ finishTurn(room)
+ assert.equal(room.teams[first].money,90)
+ assert(room.teams[first].members.includes(player))
+ assert.equal(room.choice,5)
+}
+for(const [votes,balance,winner] of [[{0:true,last:0},100,0],[{0:true,1:true,last:1},9,1],[{},100,null]]){
+ const room=createLolRoom(roster,[0,1],100,10,true)
+ startAuction(room)
+ room.teams[0].money=balance
+ assert(resolveLane(room,[2,2],votes))
+ assert.equal(room.winner,winner)
+ if(winner===null)assert.equal(room.choice,5)
 }
 for(const size of [4,5,6]){
  const names=Array.from({length:size*2},(_,i)=>'선수'+i)
@@ -50,7 +75,7 @@ for(const pair of [[2,3],[7,4],[1,0]]){
 for(const fixed of [false,true])for(const side of [0,1]){
  const room=createLolRoom(roster,[6,9],100,10,fixed)
  startAuction(room)
- if(fixed)resolveLane(room,[room.queue[0],room.queue[0]])
+ if(fixed)resolveLane(room,[room.queue[0],room.queue[0]],{0:true,1:true,last:side})
  room.teams[1-side].money=50
  const winner=room.teams[side].id
  for(const price of [40,41,50,51]){
@@ -147,7 +172,7 @@ for(const fixed of [true,false])for(let a=0;a<9;a++)for(let b=a+1;b<10;b++){
     assert.equal(t.members.at(-1),pair[i])
     assert.equal(t.money,s.teams[i].money)
    })
-   assert(resolveLane(s,[selected,selected]))
+   assert(resolveLane(s,[selected,selected],{0:true,1:true,last:1}))
    assert.equal(s.queue[0],selected)
    assert(!resolveLane(s,[selected,selected]))
   }

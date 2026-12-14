@@ -1,13 +1,11 @@
 const lanes=['탑','정글','미드','원딜','서폿']
 const bidWindow=10000
 // Keep in sync with the minimum opening time in database.rules.json.
-const introDuration=s=>s.fixedLanes?12000:5000
-function introFrame(s,now){
- const elapsed=Math.max(0,now-s.introAt)
- const left=Math.max(0,introDuration(s)-elapsed)
- const lane=s.fixedLanes?Math.floor((elapsed-1200)/2000):-1
- return {left,lane:lane>=0&&lane<lanes.length?lane:null,finale:left<=800}
-}
+const introDuration=5000
+const laneVsDuration=2000
+const choiceOpensAt=s=>s.choiceAt+(s.quickBid?laneVsDuration:0)
+const lanePrice=10
+const introLeft=(s,now)=>Math.max(0,s.introAt+introDuration-now)
 function remaining(s,now){
  if(s.phase!=='live'||(s.winner===null&&(s.fixedLanes||s.bidAt==null)))return null
  if(s.winner!==null&&s.teams?.length===2){
@@ -30,6 +28,8 @@ function startAuction(s){
  if(s.phase!=='ready')return
  delete s.introAt
  if(s.fixedLanes){
+  s.quickBid=true
+  s.step=lanePrice
   for(const team of s.teams)assignPartner(s,team.id,team)
   s.queue.sort((a,b)=>a-b)
  }
@@ -41,7 +41,14 @@ function prepareLane(s){
  delete s.choiceAt
  if(s.fixedLanes&&s.queue.length&&s.queue.includes(s.queue[0]^1))s.choice=s.queue[0]^1
 }
-function resolveLane(s,picks){
+// Both votes and the last side are committed atomically. With two voters,
+// the other side necessarily arrived first, even within the same millisecond.
+function openingSide(s,votes){
+ const last=votes.last
+ if((last!==0&&last!==1)||!votes[last])return null
+ return [1-last,last].find(i=>votes[i]&&s.teams[i].money>=lanePrice)??null
+}
+function resolveLane(s,picks,votes={}){
  if(s.phase!=='live'||s.choice==null||s.winner!==null)return false
  const pair=[s.queue[0],s.choice]
  if(picks.length!==2||!picks.every(i=>pair.includes(i)))return false
@@ -50,6 +57,14 @@ function resolveLane(s,picks){
  if(picks[0]===picks[1]){
   const index=s.queue.indexOf(picks[0])
   ;[s.queue[0],s.queue[index]]=[s.queue[index],s.queue[0]]
+  if(s.quickBid){
+   const side=openingSide(s,votes)
+   if(side===null)settle(s)
+   else{
+    s.winner=s.teams[side].id
+    s.price=lanePrice
+   }
+  }
  }else{
   picks.forEach((player,index)=>{
    const team=s.teams[index]
@@ -157,4 +172,4 @@ function settle(s){
  if(!s.queue.length)s.phase='done'
  prepareLane(s)
 }
-if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,createRandomRoom,changeLeaders,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane,introFrame}
+if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,createRandomRoom,changeLeaders,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane,introLeft,choiceOpensAt}
