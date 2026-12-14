@@ -188,27 +188,57 @@ function updateCountdown(){
 }
 function editLeaders(s,name){
  const original=s.teams.map(t=>t.id)
- modal(`<h2>입찰자 변경</h2><p>각 팀의 입찰자를 선택하세요.</p>
-  <div id="leaderEditor">${original.map((id,side)=>
-   `<p><label>${side+1}팀 입찰자<select>${s.names.map((_,i)=>
-    `<option value="${i}" ${i===id?'selected':''}>${name(i)}</option>`).join('')}</select></label></p>`
+ const ids=[null,null]
+ modal(`<div id="leaderEditor" data-original="${original.join()}">
+  <h2 tabindex="-1" autofocus>입찰자 변경</h2>
+  <div class="leaderDuel">
+   <div data-side="1"><b id="leaderTeam1">1팀</b><strong></strong></div>
+   <b>VS</b>
+   <div data-side="2"><b id="leaderTeam2">2팀</b><strong></strong></div>
+  </div>
+  <p role="status" id="leaderHint"></p>
+  <div class="leaderCards${s.fixedLanes?' withLanes':''}">${s.names.map((n,i)=>
+   `${s.fixedLanes&&i%2?`<small>${roleGlyph(laneOf(i))}${lanes[laneOf(i)]}</small>`:''}
+    <button data-leader="${i}" aria-label="${name(i)}${original.includes(i)?' 현재 입찰자':''}">
+     ${original.includes(i)?'<span>★</span>':''}${escapeText(n)}
+    </button>`
   ).join('')}</div>
-  <small role="status" id="leaderHint"></small>
-  <button class="primary wide" id="saveLeaders">변경 저장</button>`)
+  <small>★ 현재 입찰자</small>
+  <button class="primary wide" id="saveLeaders" disabled>변경 저장</button>
+ </div>`)
  const editor=$('#leaderEditor'),save=$('#saveLeaders')
- editor.dataset.original=original.join()
- const selection=()=>Array.from(editor.querySelectorAll('select'),el=>Number(el.value))
+ const cards=editor.querySelectorAll('[data-leader]')
+ const slots=editor.querySelectorAll('.leaderDuel strong')
  function update(){
-  const ids=selection(),duplicate=ids[0]===ids[1]
-  $('#leaderHint').textContent=duplicate?'서로 다른 두 명을 선택하세요.':'두 입찰자가 모두 접속하면 시작할 수 있어요.'
-  save.disabled=duplicate||ids.every((id,i)=>id===original[i])
+  const next=ids.indexOf(null),same=ids.every((id,i)=>id===original[i])
+  slots.forEach((slot,i)=>{
+   slot.textContent=ids[i]!==null?s.names[ids[i]]:i===next?'선택 중':'대기 중'
+   slot.parentElement.classList.toggle('picking',i===next)
+  })
+  cards.forEach((card,i)=>{
+   const side=ids.indexOf(i)
+   card.dataset.side=side+1
+   card.setAttribute('aria-pressed',String(side!==-1))
+   if(side===-1)card.removeAttribute('aria-describedby')
+   else card.setAttribute('aria-describedby','leaderTeam'+(side+1))
+   card.disabled=next===-1&&side===-1
+  })
+  $('#leaderHint').textContent=ids.every(id=>id===null)?'1팀 → 2팀 순서로 두 명을 선택하세요.':
+   next!==-1?`${next+1}팀 입찰자를 선택하세요.`:
+   same?'현재와 같아요. 다시 누르면 해제돼요.':'선택한 이름을 다시 누르면 해제돼요.'
+  save.disabled=next!==-1||same
  }
- editor.onchange=update
+ cards.forEach((card,i)=>card.onclick=()=>{
+  const side=ids.indexOf(i)
+  if(side!==-1)ids[side]=null
+  else ids[ids.indexOf(null)]=i
+  update()
+ })
  update()
  save.onclick=()=>{
   if(busy)return
   dialog.close()
-  act({type:'leaders',ids:selection()})
+  act({type:'leaders',ids})
  }
 }
 function render(){
