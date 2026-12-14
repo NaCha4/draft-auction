@@ -90,6 +90,13 @@ function bidControls(s,team,host){
  if(host&&s.winner===null&&s.bidAt==null)ui+='<button class="link" id="settle">'+(s.fixedLanes?'무입찰 배정':'맨 뒤로')+'</button>'
  return ui
 }
+function firstBidSide(s){
+ if(!s.fixedLanes||!s.quickBid||s.phase!=='live'||s.winner===null||s.price!==lanePrice)return -1
+ // Votes use the original lane pair's first ID, even when the second player won the vote.
+ const votes=current.voted?.['p'+(2*laneOf(s.queue[0]))]
+ const side=s.teams.findIndex(t=>t.id===s.winner)
+ return votes?.[0]&&votes[1]&&votes.last===1-side?side:-1
+}
 function laneArena(s,team,host,viewers){
  const live=s.phase==='live',target=s.queue[0],choosing=s.choice!=null
  const duel=s.fixedLanes&&!live,blue=duel?current.blueTeam??0:0
@@ -116,6 +123,7 @@ function laneArena(s,team,host,viewers){
  }
  const pool=pending.map(i=>`<div class="reserve" data-card="${i}">${portrait(i)}<span>${s.fixedLanes?'<small>'+lanes[laneOf(i)]+'</small>':''}${nick(i)}</span></div>`).join('')
  const side=s.teams.indexOf(team)
+ const first=firstBidSide(s)
  const votes=choosing?votesFor(s):{}
  const picks=s.reveal?.picks
  const canPick=!picks&&side>=0&&!votes[side]
@@ -132,7 +140,8 @@ function laneArena(s,team,host,viewers){
     <div><strong class="classTag">${s.fixedLanes?roleGlyph(laneOf(target))+lanes[laneOf(target)]:matchLabel(s)} · ${isRetry(s)?'재경매':'경매 중'}</strong>
     <div class="fighter">${nick(target)}</div></div></div>
    <div class="price">${gold(s.price)}</div>
-   <b class="buyer">${s.winner===null?'입찰 대기':nick(s.winner)+' 팀'+(s.quickBid&&s.price===lanePrice?' · 선착 입찰':'')}</b></div>
+   ${first>=0?`<b class="buyer firstBuyer side${first}"><span>선착 입찰</span> ${first+1}팀 · ${nick(s.winner)}</b>`:
+    `<b class="buyer">${s.winner===null?'입찰 대기':nick(s.winner)+' 팀'}</b>`}</div>
    ${bidControls(s,team,host)}`:
    duel?duelPanel(s,side):'<div class="finish"><span>★</span><b>팀 구성 완료</b></div>'
  return `<div class="arena ${isFinalDuel(s)?'neutral':''}">
