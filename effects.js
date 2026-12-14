@@ -18,6 +18,7 @@ function chime(notes,spacing=.075,type='triangle'){
  notes.forEach((hz,i)=>tone(outputs.effects,now+i*spacing,hz,.32,.085,type))
 }
 function stageEffects(s){
+ if(firstBidSide(s)<0)$('.firstBidFlash')?.remove()
  const choosing=s.choice!=null
  const key=s.phase+'-'+s.queue[0]+'-'+(s.reveal?'show':choosing?'pick':'bid')
  const votes=choosing?votesFor(s):{}
@@ -105,6 +106,18 @@ function bidBanner(side,full,reversal){
  }
  setTimeout(()=>overlay.remove(),1550)
 }
+function firstBidFlash(s,side,full){
+ const banner=document.createElement('div')
+ banner.className='firstBidFlash side'+side
+ banner.setAttribute('role','status')
+ banner.innerHTML=`${portrait(s.winner)}
+  <div><strong>${side+1}팀 · ${escapeText(s.names[s.winner])}</strong>
+  <b>선착 성공! ${full?'ALL IN':''}</b></div>
+  <span>${coin}${s.price}골드 입찰</span>`
+ document.body.append(banner)
+ chime([659,988,1319,1760],.07,'triangle')
+ setTimeout(()=>banner.remove(),2100)
+}
 function bidBurst(s,reversal){
  if(document.hidden)return
  const side=s.teams.findIndex(t=>t.id===s.winner)
@@ -112,10 +125,12 @@ function bidBurst(s,reversal){
  if(!team)return
  const total=team.money+s.log.reduce((sum,sale)=>sum+(sale.id===team.id?sale.price:0),0)
  const full=s.price===team.money
- const power=full||reversal?1:Math.min(1,s.price/Math.max(total,1))
- if(full||reversal)bidBanner(side,full,reversal)
+ const first=firstBidSide(s)===side
+ const power=full||reversal?1:first?0.45:Math.min(1,s.price/Math.max(total,1))
+ if(first)firstBidFlash(s,side,full)
+ else if(full||reversal)bidBanner(side,full,reversal)
  else $('.allIn')?.remove()
- if(!reversal&&levels.effects&&audio?.state==='running'){
+ if(!first&&!reversal&&levels.effects&&audio?.state==='running'){
   const now=audio.currentTime
   tone(outputs.effects,now,300,.2+power*.18,.1+power*.08,'sine',48)
   ;[659,988,1319,1976,1568,2093].slice(0,3+Math.round(power*3)).forEach((hz,i)=>{
