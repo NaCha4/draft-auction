@@ -74,8 +74,11 @@ function encodeGame(s){
  return {...game,limit:names.length/s.teams.length,offer}
 }
 function decodeGame(game,names){
- const {offer,speech,...s}=game
- return {...s,names,queue:s.queue||[],log:s.log||[],price:offer.price,bidAt:offer.at,winner:offer.winner<0?null:offer.winner}
+ const {offer,speech,leaders,...data}=game
+ const s={...data,names,queue:data.queue||[],log:data.log||[],price:offer.price,bidAt:offer.at,winner:offer.winner<0?null:offer.winner}
+ // Only the two IDs are editable in the lobby. Starting commits the derived teams and queue.
+ if(leaders)changeLeaders(s,leaders)
+ return s
 }
 let pendingBid
 function showConfirmedBid(previous){
@@ -256,6 +259,15 @@ async function act(msg){
    return
   }else if(host){
    const expected=state
+   if(msg.type==='leaders'){
+    if(expected.phase!=='ready'||!validRoster(expected.names,msg.ids))return
+    const original=current.game.teams.map(t=>t.id)
+    const result=await room.child('game/leaders').transaction(saved=>{
+     if(expected.teams.every((t,i)=>t.id===(saved||original)[i]))return msg.ids
+    },undefined,false)
+    toast(result.committed?'입찰자를 변경했어요.':'입찰자가 바뀌었어요. 다시 확인하세요.')
+    return
+   }
    let picks
    if(msg.type==='reveal'){
     if(expected.choice==null||expected.reveal||(!bothVoted(expected)&&choiceTime(expected)>0))return
@@ -267,7 +279,10 @@ async function act(msg){
     if(!game)return
     const s=decodeGame(game,expected.names)
     if(s.phase!==expected.phase||s.queue[0]!==expected.queue[0]||s.price!==expected.price||s.winner!==expected.winner)return
-    if(msg.type==='start'&&s.phase==='ready')startAuction(s)
+    if(msg.type==='start'&&s.phase==='ready'){
+     if(!s.teams.every((t,i)=>t.id===expected.teams[i].id&&expected.online.includes(t.id)))return
+     startAuction(s)
+    }
     else if(msg.type==='reveal'&&!s.reveal&&s.choice===expected.choice&&s.choiceAt===expected.choiceAt){
      s.reveal={picks,at:firebase.database.ServerValue.TIMESTAMP}
     }

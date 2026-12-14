@@ -5,7 +5,8 @@ Invoke-RestMethod -Method Put -Uri "$base/.settings/rules.json?ns=$ns" -Headers 
 $room='TEST'+(Get-Random -Minimum 2222 -Maximum 9999).ToString().Replace('0','A').Replace('1','B')
 function Test-Access($user,$method,$path,$body,$allow=$true){
  $auth=[Uri]::EscapeDataString((ConvertTo-Json -Compress @{uid=$user;token=@{sub=$user}}))
- $url="$base/rooms/$room$path.json?ns=$ns&auth_variable_override=$auth"
+ $target=if($path -eq '/') {''} else {"rooms/$room$path"}
+ $url="$base/$target.json?ns=$ns&auth_variable_override=$auth"
  try{
   $null=Invoke-RestMethod -Method $method -Uri $url -Headers @{Authorization='Bearer owner'} -ContentType application/json -Body (ConvertTo-Json -Depth 12 -Compress $body)
   if(!$allow){throw "Unexpected grant $user $method $path"}
@@ -15,7 +16,9 @@ function Test-Access($user,$method,$path,$body,$allow=$true){
  Write-Host "OK $user $method $path allow=$allow"
 }
 $game=@{phase='ready';teams=@(@{id=0;money=40;members=@(0)},@{id=1;money=40;members=@(1)});queue=@(2,3);limit=2;step=10;offer=@{price=0;winner=-1}}
-Test-Access admin PUT '' @{host='admin';game=$game;createdAt=1;names=@('a','b','c','d')}
+$lease='test-lease--'+$room
+$data=@{host='admin';game=$game;createdAt=1;names=@('a','b','c','d');lease=$lease;presence=@{admin=@{tab=$true}}}
+Test-Access admin PATCH / @{"rooms/$room"=$data;"leases/$lease"=$true;"targets/$lease"=$room}
 Test-Access alice PATCH '' @{'players/alice'='p0';'seats/p0'='alice'}
 Test-Access bob PATCH '' @{'players/bob'='p0';'seats/p0'='bob'} $false
 Test-Access alice PATCH '' @{'players/alice'='p1';'seats/p1'='alice'} $false
@@ -24,31 +27,47 @@ Test-Access bob PATCH '' @{'players/bob'=$false;'seats/p1'=$false}
 Test-Access bob PATCH '' @{'players/bob'='p1';'seats/p1'='bob'}
 Test-Access bob PUT /presence/bob/tab $true
 Test-Access admin PATCH '' @{'players/bob'=$false;'seats/p1'=$false} $false
+Test-Access carol PATCH '' @{'players/carol'='p2';'seats/p2'='carol'}
+Test-Access carol PUT /presence/carol/tab $true
+Test-Access alice PUT /game/leaders @(2,1) $false
+Test-Access admin PUT /game/leaders @(2,2) $false
+Test-Access admin PUT /game/leaders @(2,4) $false
+Test-Access admin PUT /game/leaders @(2,'1') $false
+Test-Access admin PUT /game/leaders @(2,1,0) $false
+Test-Access admin PUT /game/leaders @{'0'=2} $false
+Test-Access admin PUT /game/leaders @(2,3)
+Test-Access admin PUT /game/leaders @(2,1)
+Test-Access admin PUT /game/teams/0/money 500 $false
 $game.phase='live'
+Test-Access admin PUT /game $game $false
+$game.teams[0]=@{id=2;money=40;members=@(2)}
+$game.queue=@(0,3)
 Test-Access alice PUT /game $game $false
 Test-Access admin PUT /game $game
+Test-Access admin PUT /game/leaders @(0,1) $false
 Test-Access alice PUT /game/teams/0/money 500 $false
 $stamp=@{'.sv'='timestamp'}
-$bid=@{winner=0;index=0;price=10;base=0;target=2}
-Test-Access alice PUT /game/offer $bid $false
+$bid=@{winner=2;index=0;price=10;base=0;target=0}
+Test-Access carol PUT /game/offer $bid $false
 $bid.at=$stamp
 Test-Access viewer PUT /game/offer $bid $false
-Test-Access alice PUT /game/offer $bid
+Test-Access alice PUT /game/offer $bid $false
+Test-Access carol PUT /game/offer $bid
 Start-Sleep -Seconds 4
-Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=10;base=0;target=2} $false
-Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=60;base=10;target=2} $false
-Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=25;base=10;target=2} $false
-Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=30;base=10;target=2}
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=10;base=0;target=0} $false
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=60;base=10;target=0} $false
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=19;base=10;target=0} $false
+Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=30;base=10;target=0}
 $game.queue=@(3)
-$game.log=@(@{player=2;id=1;price=30})
+$game.log=@(@{player=0;id=1;price=30})
 $game.teams[1].money=10
-$game.teams[1].members=@(1,2)
+$game.teams[1].members=@(1,0)
 Test-Access admin PUT /game $game $false
 Start-Sleep -Seconds 7
 Test-Access admin PUT /game $game $false
 Start-Sleep -Seconds 4
-Test-Access alice PUT /game/offer @{at=$stamp;winner=0;index=0;price=40;base=30;target=2} $false
+Test-Access carol PUT /game/offer @{at=$stamp;winner=2;index=0;price=40;base=30;target=0} $false
 Test-Access admin PUT /game $game
 Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=10;base=0;target=3} $false
-Test-Access alice PUT /game/offer $bid $false
-Test-Access alice PUT /game/offer @{at=$stamp;winner=0;index=0;price=10;base=0;target=3}
+Test-Access carol PUT /game/offer $bid $false
+Test-Access carol PUT /game/offer @{at=$stamp;winner=2;index=0;price=10;base=0;target=3}
