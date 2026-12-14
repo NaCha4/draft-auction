@@ -23,9 +23,9 @@ for(const first of [0,1])for(const player of [2,3]){
  assert.equal(room.queue[0],player)
  assert.equal(room.teams[first].money,100)
  room.bidAt=7500
- assert.equal(remaining(room,7500),10000)
- assert.equal(remaining(room,17499),1)
- assert.equal(remaining(room,17500),0)
+ assert.equal(remaining(room,7500),7000)
+ assert.equal(remaining(room,14499),1)
+ assert.equal(remaining(room,14500),0)
  assert(!bid(room,first,player,20))
  assert(!bid(room,1-first,player,19))
  assert(bid(structuredClone(room),1-first,player,20))
@@ -33,6 +33,8 @@ for(const first of [0,1])for(const player of [2,3]){
  assert.equal(room.teams[first].money,90)
  assert(room.teams[first].members.includes(player))
  assert.equal(room.choice,5)
+ room.choiceAt=14500
+ assert.equal(choiceOpensAt(room),18500)
 }
 for(const [votes,balance,winner] of [[{0:true,last:0},100,0],[{0:true,1:true,last:1},9,1],[{},100,null]]){
  const room=createLolRoom(roster,[0,1],100,10,true)
@@ -82,7 +84,7 @@ for(const fixed of [false,true])for(const side of [0,1]){
   const turn=structuredClone(room)
   assert(bid(turn,winner,turn.queue[0],price))
   turn.bidAt=1000
-  assert.equal(remaining(turn,1000),price===40?10000:0)
+  assert.equal(remaining(turn,1000),price===40?7000:0)
  }
 }
 for(const size of [4,5,6]){
@@ -90,7 +92,8 @@ for(const size of [4,5,6]){
  startAuction(s)
  const order=s.queue.slice()
  s.bidAt=500
- assert.equal(remaining(s,10500),0)
+ assert.equal(remaining(s,7499),1)
+ assert.equal(remaining(s,7500),0)
  for(const id of order){
   assert.equal(s.queue[0],id)
   if(id===order[1])assert(bid(s,0,id,11))
@@ -124,11 +127,11 @@ const timed={phase:'live',winner:null}
 assert.equal(remaining(timed,0),null)
 timed.winner=0
 timed.bidAt=1000
-assert.equal(remaining(timed,1000),10000)
-assert.equal(remaining(timed,10500),500)
-timed.bidAt=10500
-assert.equal(remaining(timed,11000),9500)
-assert.equal(remaining(timed,20500),0)
+assert.equal(remaining(timed,1000),7000)
+assert.equal(remaining(timed,7500),500)
+timed.bidAt=7500
+assert.equal(remaining(timed,8000),6500)
+assert.equal(remaining(timed,14500),0)
 for(const fixed of [true,false]){
  const room=createLolRoom(roster,[0,1],100,10,fixed)
  room.queue=[5,2,3,6,7,4,8,9]
