@@ -247,6 +247,11 @@ function render(){
  const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
  const leader=i=>s.teams.some(t=>t.id===i)
  const ready=s.phase==='ready',live=s.phase==='live',target=s.queue[0]
+ if(ready&&Number.isFinite(s.introAt)){
+  if(dialog.open)dialog.close()
+  showIntro(s)
+  return
+ }
  const editor=$('#leaderEditor')
  if(dialog.open&&editor&&(!ready||!host||editor.dataset.original!==s.teams.map(t=>t.id).join()))dialog.close()
  const watching=me===null&&isViewer()
@@ -299,7 +304,7 @@ function render(){
   act({type:'pick',i:+b.dataset.pick})
  })
  if($('#editLeaders'))$('#editLeaders').onclick=()=>editLeaders(s,name)
- if($('#start'))$('#start').onclick=()=>act({type:'start'})
+ if($('#start'))$('#start').onclick=()=>act({type:'intro'})
  if(s.choice!=null){
   document.querySelectorAll('[data-candidate]:enabled').forEach(button=>button.onclick=()=>{
    if(busy||!connected||!choiceTime(s))return

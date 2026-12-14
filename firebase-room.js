@@ -259,8 +259,17 @@ async function act(msg){
    return
   }else if(host){
    const expected=state
+   if(msg.type==='intro'){
+    if(expected.phase!=='ready'||expected.introAt!=null||!expected.teams.every(t=>expected.online.includes(t.id)))return
+    await room.child('game/introAt').transaction(at=>at==null?firebase.database.ServerValue.TIMESTAMP:undefined,undefined,false)
+    return
+   }
+   if(msg.type==='cancelIntro'){
+    await room.child('game/introAt').transaction(at=>at===expected.introAt?null:undefined,undefined,false)
+    return
+   }
    if(msg.type==='leaders'){
-    if(expected.phase!=='ready'||!validRoster(expected.names,msg.ids))return
+    if(expected.phase!=='ready'||expected.introAt!=null||!validRoster(expected.names,msg.ids))return
     const original=current.game.teams.map(t=>t.id)
     const result=await room.child('game/leaders').transaction(saved=>{
      if(expected.teams.every((t,i)=>t.id===(saved||original)[i]))return msg.ids
@@ -280,6 +289,7 @@ async function act(msg){
     const s=decodeGame(game,expected.names)
     if(s.phase!==expected.phase||s.queue[0]!==expected.queue[0]||s.price!==expected.price||s.winner!==expected.winner)return
     if(msg.type==='start'&&s.phase==='ready'){
+     if(s.introAt==null||s.introAt!==expected.introAt||introFrame(s,serverNow()).left)return
      if(!s.teams.every((t,i)=>t.id===expected.teams[i].id&&expected.online.includes(t.id)))return
      startAuction(s)
     }
