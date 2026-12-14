@@ -1,8 +1,8 @@
 const valid=s=>/^[A-Z2-9]{8}$/.test(s)
 let code=location.hash.slice(1).toUpperCase(),host=false,state,me=null
 let room,uid,presence,connected=false,busy=false,current,leaving=false
-let serverOffset=0
-const serverNow=()=>Date.now()+serverOffset
+let serverOffset=0,demo=null
+const serverNow=()=>demo?.time??(Date.now()+serverOffset)
 const seat=i=>'p'+i
 const viewerKey=()=>'spectator-'+code
 const isViewer=()=>sessionStorage.getItem(viewerKey())==='yes'
