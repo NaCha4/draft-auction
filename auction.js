@@ -63,6 +63,15 @@ function validRoster(names,leaders){
  return names.every(n=>n.trim())&&new Set(names.map(n=>n.trim())).size===names.length&&
   leaders.length===2&&new Set(leaders).size===2&&leaders.every(i=>Number.isInteger(i)&&names[i])
 }
+function changeLeaders(s,leaders){
+ if(s.phase!=='ready'||s.teams.length!==2||!Array.isArray(leaders)||!validRoster(s.names,leaders))return false
+ // Give outgoing leaders the queue positions vacated by their replacements.
+ const outgoing=s.teams.map(t=>t.id).filter(id=>!leaders.includes(id))
+ s.queue=s.queue.map(id=>leaders.includes(id)?outgoing.shift():id)
+ if(s.fixedLanes)s.queue.sort((a,b)=>a-b)
+ s.teams=s.teams.map((team,i)=>({...team,id:leaders[i],members:[leaders[i]]}))
+ return true
+}
 function createRandomRoom(names,leaders,budget,step){
  if(![8,10,12].includes(names.length)||!validRoster(names,leaders))throw new Error('참가자 8·10·12명과 입찰자 2명이 필요합니다.')
  return {...createRoom(names,leaders,budget,step,true),fixedLanes:false}
@@ -139,4 +148,4 @@ function settle(s){
  if(!s.queue.length)s.phase='done'
  prepareLane(s)
 }
-if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,createRandomRoom,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane}
+if(typeof module!=='undefined')module.exports={createRoom,createLolRoom,createRandomRoom,changeLeaders,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane}

@@ -186,12 +186,39 @@ function updateCountdown(){
   act({type:state.reveal?'resolve':choosing?'reveal':'expire'})
  }
 }
+function editLeaders(s,name){
+ const original=s.teams.map(t=>t.id)
+ modal(`<h2>입찰자 변경</h2><p>각 팀의 입찰자를 선택하세요.</p>
+  <div id="leaderEditor">${original.map((id,side)=>
+   `<p><label>${side+1}팀 입찰자<select>${s.names.map((_,i)=>
+    `<option value="${i}" ${i===id?'selected':''}>${name(i)}</option>`).join('')}</select></label></p>`
+  ).join('')}</div>
+  <small role="status" id="leaderHint"></small>
+  <button class="primary wide" id="saveLeaders">변경 저장</button>`)
+ const editor=$('#leaderEditor'),save=$('#saveLeaders')
+ editor.dataset.original=original.join()
+ const selection=()=>Array.from(editor.querySelectorAll('select'),el=>Number(el.value))
+ function update(){
+  const ids=selection(),duplicate=ids[0]===ids[1]
+  $('#leaderHint').textContent=duplicate?'서로 다른 두 명을 선택하세요.':'두 입찰자가 모두 접속하면 시작할 수 있어요.'
+  save.disabled=duplicate||ids.every((id,i)=>id===original[i])
+ }
+ editor.onchange=update
+ update()
+ save.onclick=()=>{
+  if(busy)return
+  dialog.close()
+  act({type:'leaders',ids:selection()})
+ }
+}
 function render(){
  clearInterval(clockTick)
  const previous=$('#amount'),focused=previous&&document.activeElement===previous
  const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)
  const leader=i=>s.teams.some(t=>t.id===i)
  const ready=s.phase==='ready',live=s.phase==='live',target=s.queue[0]
+ const editor=$('#leaderEditor')
+ if(dialog.open&&editor&&(!ready||!host||editor.dataset.original!==s.teams.map(t=>t.id).join()))dialog.close()
  const watching=me===null&&isViewer()
  const viewers=viewerCount(),arena=!ready&&s.teams.length===2&&[8,10,12].includes(s.names.length)
  const before=arena?captureCards():null
@@ -205,7 +232,7 @@ function render(){
  }
  if(ready){
   html+='<p>팀당 '+gold(s.teams[0].money)+' · '+s.names.length/s.teams.length+'인 팀</p>'
-  if(host)html+='<button class="primary wide" id="start" '+(s.teams.every(t=>s.online.includes(t.id))?'>경매 시작':'disabled>팀장 전원 접속 후 시작')+'</button>'
+  if(host)html+='<button class="wide" id="editLeaders">★ 입찰자 변경</button><button class="primary wide" id="start" '+(s.teams.every(t=>s.online.includes(t.id))?'>경매 시작':'disabled>팀장 전원 접속 후 시작')+'</button>'
   else html+='<p>방장이 시작할 때까지 기다려 주세요.</p>'
  }else if(arena){
   html+=laneArena(s,team,host,viewers)
@@ -241,6 +268,7 @@ function render(){
  document.querySelectorAll('[data-pick]').forEach(b=>b.onclick=()=>{
   act({type:'pick',i:+b.dataset.pick})
  })
+ if($('#editLeaders'))$('#editLeaders').onclick=()=>editLeaders(s,name)
  if($('#start'))$('#start').onclick=()=>act({type:'start'})
  if(s.choice!=null){
   document.querySelectorAll('[data-candidate]:enabled').forEach(button=>button.onclick=()=>{

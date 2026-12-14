@@ -1,6 +1,36 @@
-const {createRoom,createLolRoom,createRandomRoom,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane}=require('./auction.js')
+const {createRoom,createLolRoom,createRandomRoom,changeLeaders,eligible,bid,settle,finishTurn,auctionOrder,startAuction,remaining,resolveLane}=require('./auction.js')
 const assert=require('node:assert/strict')
 const roster=Array.from({length:10},(_,i)=>'선수'+i)
+for(const size of [4,5,6]){
+ const names=Array.from({length:size*2},(_,i)=>'선수'+i)
+ const s=createRandomRoom(names,[0,1],120,15)
+ s.online=[0,1,4]
+ s.taken=[0,1,3,4]
+ const before=structuredClone(s)
+ for(const ids of [[],[0],[0,0],[0,-1],[0,names.length],[1,2,3],['0',1]])assert(!changeLeaders(s,ids))
+ assert.deepEqual(s,before)
+ assert(changeLeaders(s,[4,1]))
+ assert.deepEqual(s.queue,before.queue.map(id=>id===4?0:id))
+ assert.deepEqual(s.teams,[{id:4,money:120,members:[4]},{id:1,money:120,members:[1]}])
+ assert.deepEqual(s.online,before.online)
+ assert.deepEqual(s.taken,before.taken)
+ assert.equal(s.step,15)
+ startAuction(s)
+ assert(!changeLeaders(s,[0,1]))
+ assert(!bid(s,0,s.queue[0],15))
+ assert(bid(s,4,s.queue[0],15))
+ while(s.queue.length)finishTurn(s)
+ assert(!changeLeaders(s,[0,1]))
+ assert.equal(new Set(s.teams.flatMap(t=>t.members)).size,names.length)
+}
+for(const pair of [[2,3],[7,4],[1,0]]){
+ const s=createLolRoom(roster,[0,1],100,10,true)
+ assert(changeLeaders(s,pair))
+ startAuction(s)
+ const fresh=createLolRoom(roster,pair,100,10,true)
+ startAuction(fresh)
+ assert.deepEqual(s,fresh)
+}
 for(const fixed of [false,true])for(const side of [0,1]){
  const room=createLolRoom(roster,[6,9],100,10,fixed)
  startAuction(room)
