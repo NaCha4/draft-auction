@@ -60,7 +60,7 @@ function stopMusic(){
  setTimeout(()=>bus.disconnect(),220)
 }
 function syncMusic(){
- if(!levels.music||document.hidden||audio?.state!=='running')return stopMusic()
+ if(demo?.paused||!levels.music||document.hidden||audio?.state!=='running')return stopMusic()
  let name=scene,key=scene,offset=0,duration=Infinity
  if(scene==='matchup'){
   offset=(serverNow()-state.choiceAt)/1000

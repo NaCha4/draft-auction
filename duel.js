@@ -58,7 +58,7 @@ function bindDuel(s,team){
   if(!reducedMotion())document.querySelectorAll('.hand span').forEach(el=>el.animate?.(
    [{transform:'scale(.55) rotate(-20deg)'},{transform:'scale(1.18)'},{transform:'none'}],360))
  }
- if(!ready[0]||!ready[1])return
+ if(demo||!ready[0]||!ready[1])return
  if(!revealed){
   if(readingHands===key)return
   readingHands=key

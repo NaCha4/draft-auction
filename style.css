@@ -29,7 +29,27 @@ h1 span{color:#ffdc58}
 .action,.primary{border:3px solid var(--ink);border-radius:9px;background:var(--gold);box-shadow:inset 0 4px #ffec8c,inset 0 -5px #ed8b27,0 2px var(--ink)}
 .action svg{vertical-align:-3px;margin-right:9px}
 :disabled .action,.primary:disabled{background:#d3d5e1;box-shadow:inset 0 4px #f2f2fa,inset 0 -5px #9c9fb6,0 2px var(--ink);color:#54556f}
-.join{margin-top:36px;display:inline-flex;align-items:center;gap:10px;background:#373961;color:white;box-shadow:inset 0 3px #63698c,inset 0 -4px #29284d,0 3px var(--ink);padding-inline:25px}
+#demoMenu,.join{margin-top:36px;display:inline-flex;align-items:center;gap:10px;vertical-align:middle}
+.join{background:#373961;color:white;box-shadow:inset 0 3px #63698c,inset 0 -4px #29284d,0 3px var(--ink);padding-inline:25px}
+#demoMenu{margin-left:14px}
+#demoBar{display:flex;align-items:center;position:fixed;top:14px;left:14px;z-index:18;gap:6px;font-size:14px;background:#252649;color:white;border:2px solid #10132e;border-radius:10px;padding:4px 5px 7px;box-shadow:0 3px #14173455}
+#demoBar b{display:flex;align-items:center;gap:6px;padding:0 6px;color:#ffe688}
+#demoBar button{padding:6px 10px 9px;font-size:13px;color:var(--ink);border-width:2px}
+#demoBar #exitDemo{font-size:18px;line-height:15px;background:#ffdaae}
+body:has(#demoBar) #help{display:none}
+body:has(#demoBar) :is(.saleFlash:not(.laneSale),.firstBidFlash){top:74px}
+@media(max-width:650px){
+ #demoMenu,.join{font-size:14px;gap:5px;padding-inline:10px}
+ #demoMenu{margin-left:7px}
+ #demoBar{top:10px;left:6px;font-size:13px;gap:4px}
+ #demoBar button{font-size:12px;padding-inline:6px}
+ #demoBar b{gap:3px;padding:0 2px}
+ body:has(#demoBar) #laneVs>span{top:65px}
+ body:has(#demoBar) #opening{padding-top:76px}
+ body:has(#demoBar) :is(.saleFlash:not(.laneSale),.firstBidFlash){top:64px}
+}
+@media(max-width:370px){#demoBar .eye{display:none}}
+@media(max-width:350px){#demoBar button{padding-inline:4px}#demoBar{gap:2px;font-size:11px}}
 .panel,dialog{width:min(580px,100%);padding:24px;border-radius:16px;border:4px solid var(--ink);background:#fff9e9;box-shadow:0 6px var(--ink),inset 0 -5px #ebd3b6;color:inherit}
 dialog{width:min(418px,94%);line-height:1.7}
 dialog::backdrop{background:#13173e88}
@@ -71,7 +91,7 @@ textarea{resize:vertical}
 .link{border:none;background:none;box-shadow:none;text-decoration:underline;font-size:14px;padding:8px}
 @media(min-width:651px) and (max-height:780px){
 main:has(.home){padding:38px 14px 54px}
-h1{font-size:58px}.subtitle{margin:17px 0 21px}.join{margin-top:26px}
+h1{font-size:58px}.subtitle{margin:17px 0 21px}#demoMenu,.join{margin-top:26px}
 }
 @media(max-width:650px){
 header{padding:14px;gap:8px}header button{width:39px;height:38px;font-size:21px}

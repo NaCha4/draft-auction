@@ -76,6 +76,19 @@ function home(){
  paint($('#lol canvas'),'blue');paint($('#five canvas'),'red')
  $('#lol').onclick=()=>setup(true)
  $('#five').onclick=()=>setup(false)
+ $('.join').insertAdjacentHTML('afterend','<button id="demoMenu">'+eye+' 데모 관전</button>')
+ $('#demoMenu').onclick=()=>{
+  modal(`<h2>데모 관전</h2><p>두 팀장이 자동으로 선수를 고르고 입찰합니다.<br>낙찰부터 최종 팀 구성까지 지켜보세요.</p>
+   <button class="primary wide" id="demoLol">롤 경매 관전</button>
+   <button class="wide" id="demoRandom">랜덤 경매 관전</button>`)
+  function watch(fixed){
+   dialog.close()
+   history.pushState(null,'',fixed?'#demo':'#demo-random')
+   startDemo(fixed)
+  }
+  $('#demoLol').onclick=()=>watch(true)
+  $('#demoRandom').onclick=()=>watch(false)
+ }
  const last=localStorage.getItem('lastAuction')
  if(valid(last)){
   $('.home').insertAdjacentHTML('beforeend','<div><button id="resume" class="link">최근 방 다시 입장 · '+last+'</button></div>')
@@ -177,7 +190,7 @@ function updateCountdown(){
  clock.classList.toggle('urgent',!state.reveal&&seconds<=3)
  clock.querySelector('progress').value=ms
  clock.querySelector('strong').textContent=ms?seconds+'초':
-  !connected?'재연결 대기 중':!current.presence?.[current.host]?'방장 재접속 대기 중':choosing?'선택 마감':state.winner!==null?'자동 낙찰 중':isRetry(state)?'자동 배정 중':'맨 뒤로'
+  !connected&&!demo?'재연결 대기 중':!current.presence?.[current.host]?'방장 재접속 대기 중':choosing?'선택 마감':state.winner!==null?'자동 낙찰 중':isRetry(state)?'자동 배정 중':'맨 뒤로'
  if(choosing&&!ms)document.querySelectorAll('[data-candidate]').forEach(button=>button.disabled=true)
  if(!ms)hideSpeech()
  if($('#offerForm'))$('#offerForm').hidden=!ms
@@ -261,7 +274,7 @@ function render(){
  }
  const editor=$('#leaderEditor')
  if(dialog.open&&editor&&(!ready||!host||editor.dataset.original!==s.teams.map(t=>t.id).join()))dialog.close()
- const watching=me===null&&isViewer()
+ const watching=me===null&&(demo||isViewer())
  const viewers=viewerCount(),arena=!ready&&s.teams.length===2&&[8,10,12].includes(s.names.length)
  const before=arena?captureCards():null
  let html=ready?'<h2>'+(s.fixedLanes?'롤':matchLabel(s))+' 경매 대기실</h2><div class="row"><b>'+code+'</b><button id="copy">링크 복사</button></div><small>'+(host?'방장 · ':'')+(me===null?(watching?'관전 중':'선택 대기'):name(me))+' · 접속 '+s.online.length+'/'+s.names.length+'명</small>':''
@@ -357,5 +370,6 @@ function render(){
   updateCountdown()
  }
 }
-if(valid(code))connect()
+if(code==='DEMO'||code==='DEMO-RANDOM')startDemo(code==='DEMO')
+else if(valid(code))connect()
 else home()
