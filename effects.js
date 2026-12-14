@@ -111,25 +111,31 @@ let previousLogLength
 function showNewSale(s){
  const count=previousLogLength
  previousLogLength=s.log.length
+ // A following lane has its own timed sale screen.
+ if(s.fixedLanes&&s.quickBid&&s.choice!=null)return
+ if(count==null||s.log.length<=count||document.hidden)return
+ const banner=saleBanner(s)
+ if(!banner)return
+ banner.style.setProperty('--duration',saleDuration+'ms')
+ document.body.append(banner)
+ setTimeout(()=>banner.remove(),saleDuration)
+}
+function saleBanner(s){
  // A settlement puts the paid player ahead of any free teammates in the log.
  const sale=s.log[0]
- if(count==null||s.log.length<=count||sale.price<=0||sale.automatic||sale.deferred||document.hidden)return
+ if(!sale||sale.price<=0||sale.automatic||sale.deferred)return
  const side=s.teams.findIndex(t=>t.id===sale.id)
  if(side<0||!s.names[sale.player])return
  document.querySelectorAll('.firstBidFlash,.allIn,.saleFlash').forEach(el=>el.remove())
  const banner=document.createElement('div')
- const matchup=s.fixedLanes&&s.choice!=null&&serverNow()<choiceOpensAt(s)
- const duration=matchup?laneVsDuration:saleDuration
- banner.className='saleFlash side'+side+(matchup?' laneSale':'')
+ banner.className='saleFlash side'+side
  banner.setAttribute('role','status')
- banner.style.setProperty('--duration',duration+'ms')
  banner.innerHTML=`<b class="saleStamp">낙찰!</b>${portrait(sale.player)}
   <div><span>${side+1}팀 · ${escapeText(s.names[sale.id])} 팀장</span>
    <strong>${escapeText(s.names[sale.player])}</strong></div>
   <b class="salePrice">${coin}${sale.price.toLocaleString('ko-KR')}골드</b>`
- document.body.append(banner)
  chime([392,494,587,784,1047],.065,'sine')
- setTimeout(()=>banner.remove(),duration)
+ return banner
 }
 function firstBidFlash(s,side,full){
  const banner=document.createElement('div')
