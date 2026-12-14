@@ -132,7 +132,7 @@ function laneArena(s,team,host,viewers){
    <strong class="classTag">${roleGlyph(laneOf(target))} ${lanes[laneOf(target)]} · ${picks?'선택 결과':side<0?'선택 중':canPick?'선수 선택':'선택 완료'}</strong>
    <div class="candidates">${[target,s.choice].map(i=>`<button type="button" class="showcase" data-candidate="${i}" ${canPick?'':'disabled'}>
     <span class="sprite">${portrait(i)}</span><span class="fighter">${nick(i)}</span>${badges(i)}</button>`).join('')}</div>
-   <div id="countdown"><strong></strong><progress aria-label="남은 시간" max="${picks?2000:10000}"></progress></div>
+   <div id="countdown"><strong></strong><progress aria-label="남은 시간" max="${picks?2000:bidWindow}"></progress></div>
    <small>${picks?(picks[0]===picks[1]?'경매 시작':'팀 배정'):'선택 '+(Number(!!votes[0])+Number(!!votes[1]))+'/2 · 미선택 시 랜덤'}</small>
    ${s.quickBid&&!picks?'<small style="display:block">같은 선수 선택 시 먼저 누른 팀이 '+gold(lanePrice)+' 자동 입찰</small>':''}
   </section>`:live?`<div class="info">

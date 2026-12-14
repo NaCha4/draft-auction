@@ -1,14 +1,15 @@
 const lanes=['탑','정글','미드','원딜','서폿']
-const bidWindow=10000
+// Bidding and player selection share the same window in database.rules.json.
+const bidWindow=7000
 // Keep in sync with the minimum opening time in database.rules.json.
 const introDuration=5000
-// Firebase opens voting two seconds after choiceAt, including any sale popup.
-const laneIntroDuration=2000
-const choiceOpensAt=s=>s.choiceAt+(s.quickBid?laneIntroDuration:0)
+const laneSaleDuration=2000
+const laneVsDuration=2000
+const choiceOpensAt=s=>laneVsStartsAt(s)+(s.quickBid?laneVsDuration:0)
 function laneVsStartsAt(s){
  const sale=s.log[0]
  const paid=sale?.price>0&&!sale.automatic&&!sale.deferred
- return s.choiceAt+(s.quickBid&&paid?1000:0)
+ return s.choiceAt+(s.quickBid&&paid?laneSaleDuration:0)
 }
 const lanePrice=10
 const introLeft=(s,now)=>Math.max(0,s.introAt+introDuration-now)

@@ -82,11 +82,11 @@ function syncMusic(){
   }else if(s.choice!=null){
    name='pick'
    offset=(bidWindow-choiceTime(s))/1000
-   duration=10
+   duration=bidWindow/1000
   }else if(s.winner!==null){
    name=s.price===s.teams.find(t=>t.id===s.winner)?.money?'allIn':'bid'
    offset=(bidWindow-remaining(s,serverNow()))/1000
-   duration=10
+   duration=bidWindow/1000
   }else name='waiting'
   key=[name,s.queue[0],s.price].join(':')
  }
@@ -97,7 +97,7 @@ function syncMusic(){
  bus.gain.value=.001
  bus.gain.linearRampToValueAtTime(.76,now+.18)
  bus.connect(outputs.music)
- const theme=themes[name],step=theme?30/theme.bpm:.125
+ const theme=themes[name],step=theme?30/theme.bpm:bidWindow/1000/(16*bidChords.length)
  const start=now+.025-Math.max(0,offset)
  let i=Math.max(0,Math.ceil((now-start)/step))
  // Only queue the next few notes so an incoming bid can change the score immediately.

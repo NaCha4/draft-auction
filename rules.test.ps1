@@ -57,8 +57,9 @@ Test-Access admin PUT /game/introAt $stamp
 $randomRoom=$room
 $laneRoom=$room='LANE'+$randomRoom.Substring(4)
 $laneLease='test-lease--'+$laneRoom
-$laneGame=@{phase='ready';fixedLanes=$true;teams=@(@{id=0;money=40;members=@(0)},@{id=1;money=40;members=@(1)});queue=@(2,3);limit=2;step=10;offer=@{price=0;winner=-1}}
+$laneGame=@{phase='ready';fixedLanes=$true;teams=@(@{id=0;money=40;members=@(0)},@{id=1;money=40;members=@(1)});queue=@(2,3,4,5);limit=3;step=10;offer=@{price=0;winner=-1}}
 $laneData=$data.Clone()
+$laneData.names=@('a','b','c','d','e','f')
 $laneData.game=$laneGame
 $laneData.lease=$laneLease
 Test-Access admin PATCH / @{"rooms/$room"=$laneData;"leases/$laneLease"=$true;"targets/$laneLease"=$room}
@@ -81,7 +82,7 @@ Test-Access alice PATCH / $second
 Test-Access bob PUT /voted/p2/last 1 $false
 $laneGame.Remove('choice')
 $laneGame.Remove('choiceAt')
-$laneGame.queue=@(3,2)
+$laneGame.queue=@(3,2,4,5)
 $laneGame.offer=@{winner=0;index=0;price=10;target=3;base=0;at=$stamp}
 Test-Access admin PUT /game $laneGame $false
 $laneGame.offer.winner=1
@@ -112,11 +113,34 @@ $game.log=@(@{player=0;id=1;price=30})
 $game.teams[1].money=10
 $game.teams[1].members=@(1,0)
 Test-Access admin PUT /game $game $false
-Start-Sleep -Seconds 7
+Start-Sleep -Seconds 5
 Test-Access admin PUT /game $game $false
-Start-Sleep -Seconds 4
+Start-Sleep -Milliseconds 2300
 Test-Access carol PUT /game/offer @{at=$stamp;winner=2;index=0;price=40;base=30;target=0} $false
 Test-Access admin PUT /game $game
 Test-Access bob PUT /game/offer @{at=$stamp;winner=1;index=1;price=10;base=0;target=3} $false
 Test-Access carol PUT /game/offer $bid $false
 Test-Access carol PUT /game/offer @{at=$stamp;winner=2;index=0;price=10;base=0;target=3}
+# After a paid lane, block ballots through the sale and VS, then allow seven seconds.
+$room=$laneRoom
+$laneGame.teams[0].money=20
+$laneGame.teams[0].members=@(0,3)
+$laneGame.teams[1].members=@(1,2)
+$laneGame.log=@(@{player=3;id=0;price=20},@{player=2;id=1;price=0;automatic=$true})
+$laneGame.queue=@(4,5)
+$laneGame.offer=@{price=0;winner=-1}
+$laneGame.choice=5
+$laneGame.choiceAt=$stamp
+Test-Access admin PUT /game $laneGame
+$voteA=@{"ballots/$room/p4/0"=4;"rooms/$room/voted/p4/0"=$true;"rooms/$room/voted/p4/last"=0}
+$voteB=@{"ballots/$room/p4/1"=5;"rooms/$room/voted/p4/1"=$true;"rooms/$room/voted/p4/last"=1}
+Start-Sleep -Milliseconds 2600
+Test-Access alice PATCH / $voteA $false
+Start-Sleep -Milliseconds 1700
+Test-Access alice PATCH / $voteA
+$laneGame.reveal=@{picks=@(4,5);at=$stamp}
+Start-Sleep -Seconds 5
+Test-Access admin PUT /game $laneGame $false
+Start-Sleep -Seconds 2
+Test-Access bob PATCH / $voteB $false
+Test-Access admin PUT /game $laneGame

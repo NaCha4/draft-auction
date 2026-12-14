@@ -35,21 +35,23 @@ for(const fixed of [true,false]){
  assert.equal(last.state.phase,'done')
  assert(last.state.teams.every(team=>team.members.length===5))
  if(fixed){
-  // First lane, paid sale, free split, paid sale. Voting always gets the full ten seconds.
+  // First lane, paid sale, free split, paid sale. Voting starts after the full VS.
   const intros=Array.from(frames.filter(({state:s,time})=>s.choiceAt===time))
-  assert.deepEqual(intros.map(({state:s,time})=>context.laneVsStartsAt(s)-time),[0,1000,0,1000])
+  assert.deepEqual(intros.map(({state:s,time})=>context.laneVsStartsAt(s)-time),[0,2000,0,2000])
   const clock=vm.runInContext('demo={time:0}',context)
-  for(const {state:s,time} of intros){
-   clock.time=time+2000
-   assert.equal(context.choiceTime(s),10000)
-   clock.time+=10000
+  for(const {state:s} of intros){
+   clock.time=context.laneVsStartsAt(s)+2000
+   assert.equal(context.choiceTime(s),7000)
+   clock.time+=6999
+   assert.equal(context.choiceTime(s),1)
+   clock.time++
    assert.equal(context.choiceTime(s),0)
   }
   assert(frames.some(frame=>frame.state.reveal))
   assert(frames.some(frame=>frame.effect==='reversal'))
   const openings=Array.from(frames.filter(frame=>frame.state.price===10))
   assert.deepEqual(openings.map(frame=>frame.state.winner),[0,1,1])
-  assert(openings.every(frame=>context.remaining(frame.state,frame.time)===10000))
+  assert(openings.every(frame=>context.remaining(frame.state,frame.time)===7000))
   assert.equal(last.roomData.blueTeam,context.winnerOf(last.pair))
  }else{
   assert.equal(frames[0].state.phase,'ready')
