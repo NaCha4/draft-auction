@@ -18,7 +18,13 @@ function eventFor(before,after){
  if(budget>0&&facts.bid.gold>=budget/2&&before.offer.price<budget/2)return facts
 }
 const packRoles=['entrance','thrifty','hype','laugh','romance']
-const packPrompt='친구 내전 경매 인터넷 방송용 한국어 채팅. 각 항목마다 독립된 짧은 대사 4개씩, 각 20자 안팎. entrance는 선수 등장 때 협곡의망령이 기대하는 말, thrifty는 입찰 때 탑은고독하다가 1팀에 절약 당부, hype는 입찰 때 정글차이가 2팀 응원, laugh는 입찰 중 협곡의망령의 장난, romance는 낭만파가 입찰을 부추기는 말. 팀 번호 외 숫자, 선수 이름, 자리표시자, 낙찰 확정, 욕설, 비하 금지. 매 대사의 비유와 말투를 다르게.'
+const packPrompt=`친구들 디스코드 내전 경매. 한국 게임방송 채팅창에 툭 치는 반말, 음슴체, 초성, 가끔 ㅋㅋ. 각 항목 4개씩 독립된 한 줄. 3~16자, 길이와 첫 단어를 섞어라. 마침표, 존댓말, 문학적 비유, 광고 문구, 중계 멘트 금지.
+entrance: 협곡의망령이 선수 등장에 기대 (오 왔다, 얘 얼마 봄?)
+thrifty: 탑은고독하다가 1팀 과소비 말림 (우리 돈 복사됨?)
+hype: 정글차이가 2팀 응원 (우리팀 일단 눌러)
+laugh: 협곡의망령이 입찰 구경 (아 손에 땀남ㅋㅋ)
+romance: 낭만파가 입찰 부추김 (좋다는데 걍 사줘)
+예시는 말투만 참고하고 새 농담으로. 팀이름 반복, 팀 번호 외 숫자, 선수 이름, 자리표시자, 낙찰 확정, 욕설, 비하 금지.`
 const string={type:'string'}
 const record=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false})
 async function generate(facts,secret,request=fetch){
