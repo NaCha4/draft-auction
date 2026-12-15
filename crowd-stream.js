@@ -24,7 +24,8 @@ function createStream(seed,fixed){
   return {speaker,color:users.get(speaker)??pool.indexOf(speaker)%10}
  }
  // Extra rows between auction events, calibrated against both demo timelines.
- return {choose,nextUser,recent,interval:fixed?310:242,beat:0,wave:0}
+ return {choose,nextUser,recent,interval:fixed?310:242,beat:0,wave:0,
+  recallAt:0,replies:[],lastSale:null,lastExchange:null}
 }
 const chatter={
  waiting:'다들 숨참음?|님들 디코 들림?|누가 먼저 누르냐|손 올려놨다|서로 눈치보네|마우스 소리 들린다|왜케 조용함|정적 뭐냐ㅋㅋ|다들 계산기 켰냐|어디갔어 다들|채팅만 치지말고|여기서 멈춘다고?|슬슬 누를때 됐다|아 빨리 궁금해|기다리는 내가 더떨림|누가 기침했냐|와 이걸 참네|마지막에 누르려고?|나만 긴장함?|손에 땀난다 진짜|눈치겜 레전드|지금 머리굴리는중|제발 누가 좀|다들 모니터 뚫어지겠네',
@@ -35,22 +36,55 @@ const chatter={
  small:'나만 버퍼링인줄|ㅇㅈ|ㄹㅇㅋㅋ|아 ㅋㅋ|ㄱㄱㄱ|ㄴㄴㄴ|어어|드가자|오잉|흠|개웃기네|뭐임|팝콘가져옴|아 잠깐만|나 방금옴|지금 몇번째임|채팅 왜케빠름|방금 누구 목소리임|개꿀잼|여기가 맛집이네|이게 내전이지|저녁먹고 왔는데|물 뜨러 못가겠네|친구야 보고있냐|형들 나 늦음?|그래서 누가 이김|훈수 개많네ㅋㅋ|디코 들어가고싶다|아 이걸 직관하네|나만 소리키움?|다들 과몰입했네|일단 캡쳐함|형들 진정해|오늘 잠 다잤네|저기요|잘못 들어온줄|와 진짜|ㅇㅎ|ㄷㄷ|점심 나가서 먹을거같애'
 }
 for(const k in chatter)chatter[k]=chatter[k].split('|')
+function recallSale(stream,f){
+ const {choose}=stream
+ const paid=f.sales.filter(r=>r.gold>0)
+ if(!paid.length)return
+ const expensive=r=>r.gold>=f.teams[r.team-1].budget/2
+ const others=paid.filter(r=>r.player!==stream.lastSale)
+ const pool=others.length?others:paid
+ const high=pool.filter(expensive)
+ const sale=stream.prioritySale||choose(high.length&&choose([true,true,false])?high:pool)
+ stream.prioritySale=null
+ const {player:p,gold:g,team:t}=sale
+ stream.lastSale=p
+ // Spend existing chat slots on replies, without speeding up the feed.
+ stream.recallAt=stream.beat+Math.round(choose(paid.length===1?[17000,21000,25000]:[10000,13000,16000])/stream.interval)
+ if(!expensive(sale))return choose([
+  '아까 '+p+' '+g+'골드에 간 거 기억남?',t+'팀 '+p+' 데려간 거 은근 좋지 않냐',
+  p+' '+g+'에 산 거 지금 보니 괜찮은데',p+' 얼마였나 했더니 '+g+'였네ㅋㅋ'
+ ])
+ const exchanges=[
+  ['근데 '+p+'한테 '+g+'골드는 좀 셌다','ㄹㅇ 나만 비싸다 생각한 줄','ㅇㅈ '+g+' 뜰 때 눈 비빔ㅋㅋ'],
+  ['아까 '+t+'팀 '+p+' 살 때 손 떨린 사람','나도ㅋㅋ '+g+' 보고 멈칫함','ㄹㅇ 한 명에 반 이상 쓴 거잖아'],
+  [p+' '+g+'에 산 거 아직도 생각남','ㄹㅇ 그게 오늘 하이라이트임','ㅇㅈ 나 그때 캡처함ㅋㅋ'],
+  ['솔직히 '+p+'면 '+g+' 써볼 만했음','ㅇㅈ 나였어도 질렀다','ㄹㅇ 상대 주는 게 더 무서움'],
+  [p+' 몸값 '+g+'면 첫 데스 부담되겠다','ㄹㅇ 한번 죽으면 영수증 올라옴','맞아ㅋㅋ 벌써 디코 들린다']
+ ]
+ const index=choose(exchanges.map((_,i)=>i).filter(i=>i!==stream.lastExchange))
+ stream.lastExchange=index
+ const [first,...replies]=exchanges[index]
+ stream.replies=replies
+ return first
+}
 function passingLine(stream,f,revealed){
  const {choose,recent}=stream
- const {bid,target,other,top}=f
+ const {bid,target,other}=f
  const hot=bid&&bid.gold>=f.teams[bid.team-1].budget/2
  const kind=bid?'bid':other?'choice':'open'
- let text
- if(stream.wave>0&&!revealed){
+ if(revealed)stream.replies.length=0
+ let text=stream.replies.shift()
+ if(!text&&stream.wave>0&&!revealed){
   stream.wave--
   text=choose(stream.echo)+choose(['','ㅋ','ㅋㅋ','ㅋㅋㅋ','??',' ㄷㄷ'])
- }else{
+ }
+ if(!text&&!revealed&&stream.beat>=stream.recallAt)text=recallSale(stream,f)
+ if(!text){
   const bank=choose(['small','waiting',kind,kind,hot?'hot':'small'])
   const options=revealed?['갈렸다','오 안겹침','각자 잘골랐네','무료 ㄷㄷ','둘이 짰냐ㅋㅋ','평화롭네','이걸 나눠먹네','아 겹치지','일단 돈 굳었다','둘다 이득','오히려 좋아','이게 되네']:chatter[bank]
   const available=options.filter(t=>!recent.includes(t))
   const template=choose(available.length?available:chatter.small)
   text=template.replaceAll('@',target).replaceAll('#',other||target).replaceAll('$',String(bid?.gold||0))
-  if(!revealed&&top&&stream.beat%31===17)text=choose([top.player+' '+top.gold+' 다시봐도 웃김',top.player+' 아직도 최고가네','아까 '+top.player+' 산 팀 어디임'])
   if(stream.beat%7===3)text=choose(['ㅋ','?','ㄷ','ㅠ','ㅓ']).repeat(choose([3,4,5,7,9,12]))
   recent.push(template)
   if(recent.length>45)recent.shift()
@@ -59,6 +93,14 @@ function passingLine(stream,f,revealed){
  return {...stream.nextUser(),text}
 }
 function streamEvent(stream,f){
+ if(f.sales.length!==stream.saleCount){
+  const added=f.sales.slice(0,f.sales.length-(stream.saleCount||0))
+  stream.saleCount=f.sales.length
+  stream.replies.length=0
+  const high=added.find(r=>r.gold>0&&r.gold>=f.teams[r.team-1].budget/2)
+  if(high)stream.prioritySale=high
+  if(high||(!stream.recallAt&&added.some(r=>r.gold>0)))stream.recallAt=stream.beat+stream.choose([10,14,18])
+ }
  stream.wave=f.bid?3:2
  stream.echo=f.bid?[String(f.bid.gold),'어어','ㅁㅊ','ㅋㅋㅋㅋ','????']:['오','ㄷㄷ',f.target,'왔다']
 }

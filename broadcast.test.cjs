@@ -192,3 +192,28 @@ test('Idle chat pauses with demo, trims old rows and stops on exit',()=>{
  assert.equal(v.timer,null)
  vm.runInContext('demo=null',ctx)
 })
+
+test('Only completed paid deals get callbacks, with two distinct replies for expensive signings',()=>{
+ const stream=ctx.createStream('sale',true)
+ const facts=broadcastFacts({...game,offer:{price:900,winner:1},log:[
+  {player:3,id:0,price:0},{player:4,price:0,deferred:true}
+ ]})
+ ctx.streamEvent(stream,facts)
+ assert.equal(ctx.recallSale(stream,facts),undefined)
+ facts.sales.unshift({player:'P5',team:1,gold:100})
+ ctx.streamEvent(stream,facts)
+ assert.match(ctx.recallSale(stream,facts),/P5/)
+ assert.equal(stream.replies.length,0)
+ facts.sales.unshift({player:'P6',team:2,gold:500})
+ ctx.streamEvent(stream,facts)
+ assert.ok(stream.recallAt>=10&&stream.recallAt<=18)
+ while(stream.beat<stream.recallAt)ctx.passingLine(stream,facts,false)
+ const rows=Array.from({length:3},()=>ctx.passingLine(stream,facts,false))
+ assert.equal(new Set(rows.map(r=>r.speaker)).size,3)
+ assert.match(rows[0].text,/P6/)
+ assert.match(rows.map(r=>r.text).join(' '),/500/)
+ assert.match(rows[1].text,/ㄹㅇ|ㅇㅈ|나도/)
+ assert.match(rows[2].text,/ㄹㅇ|ㅇㅈ|맞아/)
+ assert.ok(stream.recallAt-stream.beat>25)
+ assert.match(ctx.recallSale(stream,facts),/P5/)
+})
