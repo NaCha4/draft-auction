@@ -15,10 +15,11 @@ exports.auctionBroadcast=onValueUpdated({...options,secrets:[apiKey],timeoutSeco
  const db=getDatabase(),base=db.ref('broadcasts/'+event.params.code+'/'+lease)
  const news=facts.key==='news'
  if(!news&&Date.now()-Date.parse(event.time)>10000)return
- // Claim each event once even with duplicate delivery or concurrent bids.
+ // One pack, one high-bid reaction and one article, even with concurrent events.
+ const slot=news?'news':facts.key==='pack'?'pack':'highlight'
  const claim=await base.child('claims').transaction(old=>{
-  if(old?.[facts.key]||(!news&&Object.keys(old||{}).length>=24))return
-  return {...old,[facts.key]:true}
+  if(old?.[slot])return
+  return {...old,[slot]:facts.key}
  })
  if(!claim.committed)return
  try{

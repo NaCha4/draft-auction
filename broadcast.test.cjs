@@ -11,6 +11,7 @@ for(const file of ['auction','firebase-room','duel','demo','functions/broadcast'
 const encode=s=>({...s,offer:{price:s.price,winner:s.winner??-1}})
 for(const fixed of [true,false])test('Replay '+(fixed?'lanes':'random'),()=>{
  const frames=ctx.demoFrames(fixed)
+ if(frames[0].state.phase==='live')frames.unshift({state:{...frames[0].state,phase:'ready'}})
  const events=[]
  for(const [i,{state}] of frames.entries()){
   if(!i)continue
@@ -19,6 +20,7 @@ for(const fixed of [true,false])test('Replay '+(fixed?'lanes':'random'),()=>{
   assert.equal(eventFor(game,{...game,speech:'ignore'}),undefined)
   if(!facts)continue
   events.push(facts.key)
+  if(facts.key==='pack')continue
   assert.equal(facts.key,broadcastFacts(state).key)
   assert.ok(facts.teams.every(t=>t.budget===1000))
   assert.ok(!state.names.some(n=>JSON.stringify(facts).includes(n)))
@@ -26,11 +28,25 @@ for(const fixed of [true,false])test('Replay '+(fixed?'lanes':'random'),()=>{
  }
  assert.equal(events.at(-1),'news')
  assert.equal(new Set(events).size,events.length)
- assert.ok(events.length>4)
+ assert.equal(events[0],'pack')
+ assert.equal(events.length,fixed?3:2)
 })
 const game={phase:'live',queue:[2],offer:{price:10,winner:0},teams:[{id:0,money:1000},{id:1,money:1000}]}
 const done={...game,phase:'done',queue:[],teams:[{id:0,money:150},game.teams[1]],log:[{player:2,id:0,price:850}]}
 const facts=eventFor(game,done)
+test('Batch lines are used once and a repaint preserves the selection',()=>{
+ const pack=Object.fromEntries(['entrance','thrifty','hype','laugh','romance'].map(k=>
+  [k,[1,2,3,4].map(i=>k+i)]))
+ const session=ctx.crowdSession('room'),used=[]
+ for(let i=0;i<60;i++){
+  const f=broadcastFacts({...game,offer:{price:i%5?10*i:0,winner:0}})
+  f.lines=ctx.localLines(f,session,pack)
+  assert.equal(ctx.eventLines(f),f.lines)
+  used.push(...f.lines.filter(l=>l.ai).map(l=>l.text))
+ }
+ assert.ok(used.length>=12)
+ assert.equal(new Set(used).size,used.length)
+})
 test('Analyst reports a projection until the winning bid settles',()=>{
  const bid=broadcastFacts({...game,offer:{price:850,winner:0}})
  const ai={lines:[{speaker:'분석데스크',text:'1팀 잔액 150골드'}]}
@@ -56,6 +72,9 @@ test('Responses API contract, errors and unknown ids',async()=>{
  const article={headline:'P2 영입',analysis:'1팀 승부수',quote:'와'}
  assert.deepEqual(await generate(facts,'test',mock(article)),article)
  const lines=[{speaker:'낭만파',text:'P2 최고'}]
+ const pack={entrance:['등장','등장ㅋㅋ','P4','300골드'],thrifty:[],hype:[],laugh:[],romance:[]}
+ const clean=await generate({key:'pack'},'test',mock(pack))
+ assert.deepEqual(clean.entrance,['등장'])
  assert.deepEqual(await generate(broadcastFacts(game),'test',mock({lines})),{lines})
  await assert.rejects(generate(facts,'test',mock({...article,headline:'P99'})))
  await assert.rejects(generate(facts,'test',async()=>({ok:false,status:429})))
@@ -105,7 +124,13 @@ test('Duplicate database delivery, room cleanup and daily cap',async()=>{
  assert.equal(data.get(path).headline,'test')
  await handlers.clearAuctionBroadcast({params:event('a').params,data:snapshot(done,'a')})
  assert.ok(!data.has(path))
+ const live=(old,price)=>({params:event('c').params,time:new Date().toISOString(),
+  data:{before:snapshot(old,'c'),after:snapshot({...game,offer:{price,winner:0}},'c')}})
+ await handlers.auctionBroadcast(live({...game,phase:'ready'},0))
+ await Promise.all([500,600,850].map(price=>handlers.auctionBroadcast(live(game,price))))
+ await handlers.auctionBroadcast(event('c'))
+ assert.equal(calls,4)
  data.set('broadcastUsage/'+new Date().toISOString().slice(0,10),300)
  await handlers.auctionBroadcast(event('b'))
- assert.equal(calls,1)
+ assert.equal(calls,4)
 })
