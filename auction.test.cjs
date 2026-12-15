@@ -12,9 +12,17 @@ for(const fixed of [true,false]){
  assert.equal(room.introAt,undefined)
  assert.equal(room.phase,'live')
 }
-for(const first of [0,1])for(const player of [2,3]){
+{
+ const room=createLolRoom(roster,[2,3],100,10,true)
+ startAuction(room,()=>0)
+ assert.deepEqual(room.queue,[4,5,6,7,8,9,0,1])
+ assert.equal(room.choice,5)
+}
+for(const first of [0,1])for(const offset of [0,1]){
  const room=createLolRoom(roster,[0,1],100,25,true)
  startAuction(room)
+ const player=room.queue[offset]
+ const nextChoice=room.queue[3]
  room.choiceAt=5000
  assert.equal(choiceOpensAt(room),7000)
  assert(resolveLane(room,[player,player],{0:true,1:true,last:1-first}))
@@ -23,26 +31,27 @@ for(const first of [0,1])for(const player of [2,3]){
  assert.equal(room.queue[0],player)
  assert.equal(room.teams[first].money,100)
  room.bidAt=7500
- assert.equal(remaining(room,7500),7000)
- assert.equal(remaining(room,14499),1)
- assert.equal(remaining(room,14500),0)
+ assert.equal(remaining(room,7500),10000)
+ assert.equal(remaining(room,17499),1)
+ assert.equal(remaining(room,17500),0)
  assert(!bid(room,first,player,20))
  assert(!bid(room,1-first,player,19))
  assert(bid(structuredClone(room),1-first,player,20))
  finishTurn(room)
  assert.equal(room.teams[first].money,90)
  assert(room.teams[first].members.includes(player))
- assert.equal(room.choice,5)
- room.choiceAt=14500
- assert.equal(choiceOpensAt(room),18500)
+ assert.equal(room.choice,nextChoice)
+ room.choiceAt=17500
+ assert.equal(choiceOpensAt(room),21500)
 }
 for(const [votes,balance,winner] of [[{0:true,last:0},100,0],[{0:true,1:true,last:1},9,1],[{},100,null]]){
  const room=createLolRoom(roster,[0,1],100,10,true)
  startAuction(room)
  room.teams[0].money=balance
- assert(resolveLane(room,[2,2],votes))
+ const nextChoice=room.queue[3]
+ assert(resolveLane(room,[room.queue[0],room.queue[0]],votes))
  assert.equal(room.winner,winner)
- if(winner===null)assert.equal(room.choice,5)
+ if(winner===null)assert.equal(room.choice,nextChoice)
 }
 for(const size of [4,5,6]){
  const names=Array.from({length:size*2},(_,i)=>'선수'+i)
@@ -69,9 +78,9 @@ for(const size of [4,5,6]){
 for(const pair of [[2,3],[7,4],[1,0]]){
  const s=createLolRoom(roster,[0,1],100,10,true)
  assert(changeLeaders(s,pair))
- startAuction(s)
+ startAuction(s,()=>0.5)
  const fresh=createLolRoom(roster,pair,100,10,true)
- startAuction(fresh)
+ startAuction(fresh,()=>0.5)
  assert.deepEqual(s,fresh)
 }
 for(const fixed of [false,true])for(const side of [0,1]){
@@ -84,7 +93,7 @@ for(const fixed of [false,true])for(const side of [0,1]){
   const turn=structuredClone(room)
   assert(bid(turn,winner,turn.queue[0],price))
   turn.bidAt=1000
-  assert.equal(remaining(turn,1000),price===40?7000:0)
+  assert.equal(remaining(turn,1000),price===40?10000:0)
  }
 }
 for(const size of [4,5,6]){
@@ -92,8 +101,8 @@ for(const size of [4,5,6]){
  startAuction(s)
  const order=s.queue.slice()
  s.bidAt=500
- assert.equal(remaining(s,7499),1)
- assert.equal(remaining(s,7500),0)
+ assert.equal(remaining(s,10499),1)
+ assert.equal(remaining(s,10500),0)
  for(const id of order){
   assert.equal(s.queue[0],id)
   if(id===order[1])assert(bid(s,0,id,11))
@@ -127,11 +136,11 @@ const timed={phase:'live',winner:null}
 assert.equal(remaining(timed,0),null)
 timed.winner=0
 timed.bidAt=1000
-assert.equal(remaining(timed,1000),7000)
-assert.equal(remaining(timed,7500),500)
+assert.equal(remaining(timed,1000),10000)
+assert.equal(remaining(timed,7500),3500)
 timed.bidAt=7500
-assert.equal(remaining(timed,8000),6500)
-assert.equal(remaining(timed,14500),0)
+assert.equal(remaining(timed,8000),9500)
+assert.equal(remaining(timed,17500),0)
 for(const fixed of [true,false]){
  const room=createLolRoom(roster,[0,1],100,10,fixed)
  room.queue=[5,2,3,6,7,4,8,9]

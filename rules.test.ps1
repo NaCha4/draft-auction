@@ -113,7 +113,7 @@ $game.log=@(@{player=0;id=1;price=30})
 $game.teams[1].money=10
 $game.teams[1].members=@(1,0)
 Test-Access admin PUT /game $game $false
-Start-Sleep -Seconds 5
+Start-Sleep -Seconds 8
 Test-Access admin PUT /game $game $false
 Start-Sleep -Milliseconds 2300
 Test-Access carol PUT /game/offer @{at=$stamp;winner=2;index=0;price=40;base=30;target=0} $false
@@ -139,7 +139,7 @@ Test-Access alice PATCH / $voteA $false
 Start-Sleep -Milliseconds 1700
 Test-Access alice PATCH / $voteA
 $laneGame.reveal=@{picks=@(4,5);at=$stamp}
-Start-Sleep -Seconds 5
+Start-Sleep -Seconds 8
 Test-Access admin PUT /game $laneGame $false
 Start-Sleep -Seconds 2
 Test-Access bob PATCH / $voteB $false

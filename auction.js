@@ -1,6 +1,6 @@
 const lanes=['탑','정글','미드','원딜','서폿']
 // Bidding and player selection share the same window in database.rules.json.
-const bidWindow=7000
+const bidWindow=10000
 // Keep in sync with the minimum opening time in database.rules.json.
 const introDuration=5000
 const laneSaleDuration=2000
@@ -31,14 +31,17 @@ function assignPartner(s,player,team){
  opponent.members.push(other)
  s.log.unshift({player:other,id:opponent.id,price:0,automatic:true})
 }
-function startAuction(s){
+function startAuction(s,random=Math.random){
  if(s.phase!=='ready')return
  delete s.introAt
  if(s.fixedLanes){
   s.quickBid=true
   s.step=lanePrice
   for(const team of s.teams)assignPartner(s,team.id,team)
-  s.queue.sort((a,b)=>a-b)
+  // Each remaining lane has both players. Shuffle the pairs as units.
+  const firstPlayers=s.queue.filter(id=>id%2===0)
+  shuffleQueue(firstPlayers,random)
+  s.queue=firstPlayers.flatMap(id=>[id,id+1])
  }
  s.phase='live'
  prepareLane(s)
@@ -107,12 +110,15 @@ function createRandomRoom(names,leaders,budget,step){
  if(![8,10,12].includes(names.length)||!validRoster(names,leaders))throw new Error('참가자 8·10·12명과 입찰자 2명이 필요합니다.')
  return {...createRoom(names,leaders,budget,step,true),fixedLanes:false}
 }
-function createRoom(names,leaders,budget,step,shuffle){
- const queue=names.map((_,i)=>i).filter(i=>!leaders.includes(i))
- if(shuffle)for(let i=queue.length-1;i>0;i--){
-  const j=Math.floor(Math.random()*(i+1))
+function shuffleQueue(queue,random){
+ for(let i=queue.length-1;i>0;i--){
+  const j=Math.floor(random()*(i+1))
   ;[queue[i],queue[j]]=[queue[j],queue[i]]
  }
+}
+function createRoom(names,leaders,budget,step,shuffle){
+ const queue=names.map((_,i)=>i).filter(i=>!leaders.includes(i))
+ if(shuffle)shuffleQueue(queue,Math.random)
  return {names,step,queue,teams:leaders.map(id=>({id,money:budget,members:[id]})),
   phase:'ready',price:0,winner:null,log:[],online:[],taken:[]}
 }

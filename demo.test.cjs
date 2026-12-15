@@ -41,8 +41,8 @@ for(const fixed of [true,false]){
   const clock=vm.runInContext('demo={time:0}',context)
   for(const {state:s} of intros){
    clock.time=context.laneVsStartsAt(s)+2000
-   assert.equal(context.choiceTime(s),7000)
-   clock.time+=6999
+   assert.equal(context.choiceTime(s),10000)
+   clock.time+=9999
    assert.equal(context.choiceTime(s),1)
    clock.time++
    assert.equal(context.choiceTime(s),0)
@@ -51,7 +51,7 @@ for(const fixed of [true,false]){
   assert(frames.some(frame=>frame.effect==='reversal'))
   const openings=Array.from(frames.filter(frame=>frame.state.price===10))
   assert.deepEqual(openings.map(frame=>frame.state.winner),[0,1,1])
-  assert(openings.every(frame=>context.remaining(frame.state,frame.time)===7000))
+  assert(openings.every(frame=>context.remaining(frame.state,frame.time)===10000))
   assert.equal(last.roomData.blueTeam,context.winnerOf(last.pair))
  }else{
   assert.equal(frames[0].state.phase,'ready')

@@ -101,7 +101,6 @@ function laneArena(s,team,host,viewers){
  const live=s.phase==='live',target=s.queue[0],choosing=s.choice!=null
  const duel=s.fixedLanes&&!live,blue=duel?current.blueTeam??0:0
  const pending=s.queue.filter(i=>!choosing||(i!==target&&i!==s.choice))
- if(s.fixedLanes)pending.sort((a,b)=>a-b)
  const nick=i=>escapeText(s.names[i])
  const wing=(t,side)=>{
   const leading=s.winner===t.id
