@@ -38,10 +38,10 @@ async function generate(facts,secret,request=fetch){
  const news=facts.key==='news'
  const pack=facts.key==='pack'
  const schema=pack?record(Object.fromEntries(packRoles.map(k=>[k,{type:'array',items:string}]))):
-  news?record({headline:string,analysis:string,quote:string}):
+  news?record({headline:string,analysis:string}):
   record({lines:{type:'array',items:record({speaker:{type:'string',enum:crowdNames},text:string})}})
  const instructions=pack?packPrompt:'한국어 친구 내전 경매 방송. P숫자는 선수 닉네임 자리표시자이므로 그대로 사용. 팀은 1팀, 2팀으로 표기. 금액은 골드. 비하, 욕설, 링크, 실제 경기 전적이나 사실 날조 금지. sales는 최신순, 0골드는 무료 배정, left는 현재 잔액. '+
- (news?'스포츠 신문 패러디. 최고가 영입(없으면 전원 무료)을 다룬 45자 이내 재치 있는 제목, 두 팀의 지출 전략을 비교한 두 문장, 가상 해설위원의 웃긴 한마디를 각각 작성. 속보 표시와 따옴표 생략.':
+ (news?'한국 e스포츠 신문 경매 결산. 최고가 영입(없으면 전원 무료)을 다룬 45자 이내의 구체적인 헤드라인과, 두 팀의 지출 전략을 실제 낙찰 내역으로 비교하는 기사 본문 3문장. 본문은 두 번째 영입이나 무료 배정 등 추가 사실을 짚어라. 최고가와 초기 예산 대비 비율은 화면에 이미 표시된다. 인터뷰, 인용, 속보 표시, 제목 접두어 금지.':
  highlightPrompt)
  const response=await request('https://api.openai.com/v1/responses',{
   method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},
@@ -76,7 +76,7 @@ async function generate(facts,secret,request=fetch){
   const ids=[...facts.sales.map(r=>r.player),...facts.teams.map(t=>t.captain),facts.target,facts.other,facts.deferred]
   return ids.includes(p)?'':p
  }))
- if(news&&valid(value.headline,90)&&valid(value.analysis,450)&&valid(value.quote,180))return value
+ if(news&&valid(value.headline,90)&&valid(value.analysis,450))return value
  if(!news&&Array.isArray(value.lines)&&value.lines.length>0&&value.lines.length<=4&&
   value.lines.every(l=>crowdNames.includes(l.speaker)&&valid(l.text,70)))return value
  throw Error('Invalid broadcast')

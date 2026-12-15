@@ -5,7 +5,7 @@ const fs=require('node:fs')
 const {generate,eventFor}=require('./functions/luna')
 const {broadcastFacts}=require('./functions/broadcast')
 const ctx=vm.createContext({structuredClone,window:{},location:{hash:'#demo'}})
-for(const file of ['auction','firebase-room','duel','demo','functions/broadcast','broadcast-ui']){
+for(const file of ['auction','firebase-room','duel','demo','functions/broadcast','crowd-stream','broadcast-ui']){
  vm.runInContext(fs.readFileSync(__dirname+'/'+file+'.js','utf8'),ctx,{filename:file})
 }
 const encode=s=>({...s,offer:{price:s.price,winner:s.winner??-1}})
@@ -83,7 +83,7 @@ test('Responses API contract, errors and unknown ids',async()=>{
   assert.equal(body.text.format.strict,true)
   return {ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(value)}]}]})}
  }
- const article={headline:'P2 영입',analysis:'1팀 승부수',quote:'와'}
+ const article={headline:'P2 영입',analysis:'1팀 승부수'}
  assert.deepEqual(await generate(facts,'test',mock(article)),article)
  const lines=[{speaker:'낭만파',text:'P2 최고'}]
  const pack={entrance:['등장','등장ㅋㅋ','P4','300골드'],thrifty:[],hype:[],laugh:['ㅋㅋㅋ','ㅋㅋㅋㅋㅋㅋ'],romance:[]}
@@ -95,12 +95,16 @@ test('Responses API contract, errors and unknown ids',async()=>{
  await assert.rejects(generate(facts,'test',async()=>({ok:false,status:429})))
 })
 test('Final side swap, nickname as text, exact share and remaining balance',()=>{
- const article={children:[],replaceChildren(){this.children=[]},append(el){this.children.push(el.textContent)}}
- ctx.document={createElement:()=>({})}
+ const element=()=>({style:{},children:[],replaceChildren(){this.children=[]},append(el){this.children.push(el)}})
+ const article=element()
+ ctx.document={createElement:element}
  ctx.$=()=>article
  ctx.facts=facts
  vm.runInContext("current={blueTeam:1};broadcastView.state={fixedLanes:true,names:['A','B','<나차>']};broadcastView.facts=facts;paintBroadcast()",ctx)
- const text=article.children.join(' ')
+ const all=node=>[node.textContent,...node.children.map(all)].join(' ')
+ const text=all(article)
+ assert.match(text,/내전일보/)
+ assert.doesNotMatch(text,/자동 요약|가상 기사|해설위원|영수증/)
  assert.match(text,/레드팀 최고가 영입은 <나차>/)
  assert.match(text,/85%/)
  assert.match(text,/레드팀 잔액 150골드/)
@@ -148,4 +152,58 @@ test('Duplicate database delivery, room cleanup and daily cap',async()=>{
  data.set('broadcastUsage/'+new Date().toISOString().slice(0,10),300)
  await handlers.auctionBroadcast(event('b'))
  assert.equal(calls,4)
+})
+for(const fixed of [true,false])test('Continuous crowd rate and identities '+(fixed?'lanes':'random'),()=>{
+ const frames=ctx.demoFrames(fixed),seed=fixed?'DEMO':'DEMO-RANDOM'
+ const stream=ctx.createStream(seed,fixed),session=ctx.crowdSession(seed)
+ const opens=vm.runInContext('choiceOpensAt',ctx),users=new Set()
+ let previous,base=0,total=0,active=0
+ for(let i=0;i<frames.length-1;i++){
+  const {state:s,time}=frames[i]
+  if(s.phase!=='live')continue
+  const start=s.choice==null?time:Math.max(time,opens(s))
+  if(start>time)stream.next=null
+  const f=broadcastFacts(s)
+  if(f.key!==previous){
+   base+=ctx.localLines(f,session).length
+   ctx.streamEvent(stream,f)
+  }
+  previous=f.key
+  for(let ms=start;ms<frames[i+1].time;ms+=50){
+   active+=50
+   ctx.advanceStream(stream,ms,f,s.reveal,line=>{
+    total++
+    users.add(line.speaker)
+    assert.ok(line.text&&!/[@#$]|undefined/.test(line.text))
+   })
+  }
+ }
+ const ratio=(total+base)/base
+ console.log({fixed,active,base,lines:total+base,users:users.size,ratio})
+ assert.ok(users.size>150)
+ assert.ok(ratio>=9.5&&ratio<=11)
+})
+test('Idle chat pauses with demo, trims old rows and stops on exit',()=>{
+ const rows=[],list={clientHeight:4,isConnected:true,get scrollHeight(){return rows.length},
+  get childElementCount(){return rows.length},get firstElementChild(){return {remove:()=>rows.shift()}},
+  append(row){rows.push(row)}}
+ const dom={createElement:()=>({append(){}}),createTextNode:s=>s,hidden:false}
+ const clock={time:0,paused:false}
+ const v=vm.runInContext('broadcastView',ctx)
+ ctx.document=dom
+ ctx.clock=clock
+ ctx.clearInterval=()=>{}
+ vm.runInContext('demo=clock',ctx)
+ Object.assign(v,{stream:ctx.createStream('idle',false),facts:broadcastFacts(game),state:{...game,names:['A','B','C']},list,timer:123})
+ for(;clock.time<10000;clock.time+=50)ctx.tickCrowd()
+ assert.ok(v.stream.beat>35)
+ assert.equal(rows.length,4)
+ const count=v.stream.beat
+ clock.paused=true
+ ctx.tickCrowd()
+ assert.equal(v.stream.beat,count)
+ list.isConnected=false
+ ctx.tickCrowd()
+ assert.equal(v.timer,null)
+ vm.runInContext('demo=null',ctx)
 })
