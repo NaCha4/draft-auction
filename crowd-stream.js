@@ -25,7 +25,7 @@ function createStream(seed,fixed){
  }
  // Extra rows between auction events, calibrated against both demo timelines.
  return {choose,nextUser,recent,interval:fixed?310:242,beat:0,wave:0,
-  recallAt:0,replies:[],lastSale:null,lastExchange:null}
+  recallAt:0,replies:[],lastSale:null,lastExchange:null,fanAt:choose([18,25,32]),fanRecent:[]}
 }
 const chatter={
  waiting:'다들 숨참음?|님들 디코 들림?|누가 먼저 누르냐|손 올려놨다|서로 눈치보네|마우스 소리 들린다|왜케 조용함|정적 뭐냐ㅋㅋ|다들 계산기 켰냐|어디갔어 다들|채팅만 치지말고|여기서 멈춘다고?|슬슬 누를때 됐다|아 빨리 궁금해|기다리는 내가 더떨림|누가 기침했냐|와 이걸 참네|마지막에 누르려고?|나만 긴장함?|손에 땀난다 진짜|눈치겜 레전드|지금 머리굴리는중|제발 누가 좀|다들 모니터 뚫어지겠네',
@@ -65,20 +65,43 @@ function recallSale(stream,f){
  stream.lastExchange=index
  const [first,...replies]=exchanges[index]
  stream.replies=replies
+ if(stream.beat>=stream.fanAt-12&&choose([true,true,false]))stream.defend=p
  return first
+}
+function fanLine(stream,f){
+ const {choose,fanRecent}=stream
+ const player=stream.defend||(f.other?choose([f.target,f.other]):f.target)
+ const id=Number(player.slice(1))
+ const pool=stream.defend?
+  ['우리 애 그 값 하고도 남아요','다들 경기 끝나고 보자','내가 보기엔 싸게 샀는데?','우리 애 영수증은 제가 보관할게요','우리 애한테 부담 주지 마세요ㅠ']:
+  f.bid?['우리 애가 이 가격에 끝난다고?','더 불러 우리 애 기죽어','아직 싸다 한 번 더 ㄱ','팀장님 우리 애 믿으시죠?','지금 사면 이득임 진짜로']:
+  ['@ 뽑아주세요 제발','우리 애 오늘 폼 좋아요','@ 안 뽑으면 후회함','@ 데려가는 팀 응원합니다','우리 애 보러 왔어요','@ 오늘 밥도 잘 먹고 옴']
+ const line=choose(pool.filter(t=>!fanRecent.includes(t)))
+ fanRecent.push(line)
+ if(fanRecent.length>3)fanRecent.shift()
+ stream.defend=null
+ stream.fanAt=stream.beat+Math.round(choose([11,15,19])/stream.interval*1000)
+ return {speaker:player+'맘',fanId:id,color:(id+4)%10,text:line.replaceAll('@',player)}
 }
 function passingLine(stream,f,revealed){
  const {choose,recent}=stream
  const {bid,target,other}=f
  const hot=bid&&bid.gold>=f.teams[bid.team-1].budget/2
  const kind=bid?'bid':other?'choice':'open'
- if(revealed)stream.replies.length=0
+ if(revealed){
+  stream.replies.length=0
+  stream.defend=null
+ }
  let text=stream.replies.shift()
  if(!text&&stream.wave>0&&!revealed){
   stream.wave--
   text=choose(stream.echo)+choose(['','ㅋ','ㅋㅋ','ㅋㅋㅋ','??',' ㄷㄷ'])
  }
- if(!text&&!revealed&&stream.beat>=stream.recallAt)text=recallSale(stream,f)
+ if(!text&&!revealed&&stream.beat>=stream.recallAt&&!stream.defend)text=recallSale(stream,f)
+ if(!text&&!revealed&&(stream.defend||stream.beat>=stream.fanAt)){
+  stream.beat++
+  return fanLine(stream,f)
+ }
  if(!text){
   const bank=choose(['small','waiting',kind,kind,hot?'hot':'small'])
   const options=revealed?['갈렸다','오 안겹침','각자 잘골랐네','무료 ㄷㄷ','둘이 짰냐ㅋㅋ','평화롭네','이걸 나눠먹네','아 겹치지','일단 돈 굳었다','둘다 이득','오히려 좋아','이게 되네']:chatter[bank]
@@ -97,6 +120,7 @@ function streamEvent(stream,f){
   const added=f.sales.slice(0,f.sales.length-(stream.saleCount||0))
   stream.saleCount=f.sales.length
   stream.replies.length=0
+  stream.defend=null
   const high=added.find(r=>r.gold>0&&r.gold>=f.teams[r.team-1].budget/2)
   if(high)stream.prioritySale=high
   if(high||(!stream.recallAt&&added.some(r=>r.gold>0)))stream.recallAt=stream.beat+stream.choose([10,14,18])

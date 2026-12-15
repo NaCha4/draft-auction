@@ -217,3 +217,21 @@ test('Only completed paid deals get callbacks, with two distinct replies for exp
  assert.ok(stream.recallAt-stream.beat>25)
  assert.match(ctx.recallSale(stream,facts),/P5/)
 })
+
+test('Fan handles use the player nickname and stay occasional',()=>{
+ const stream=ctx.createStream('fans',false),f=broadcastFacts(game)
+ stream.fanAt=0
+ const line=ctx.passingLine(stream,f,false)
+ assert.equal(line.fanId,2)
+ assert.ok(stream.fanAt>40)
+ for(let i=0;i<40;i++)assert.equal(ctx.passingLine(stream,f,false).fanId,undefined)
+ stream.defend='P0'
+ assert.equal(ctx.passingLine(stream,f,false).fanId,0)
+ const v=vm.runInContext('broadcastView',ctx)
+ const rows=[]
+ ctx.document={createElement:()=>({append(name){rows.push(name.textContent)}}),createTextNode:t=>t}
+ v.state={names:['가','나','나차']}
+ v.list={append(){}}
+ ctx.appendCrowd(line)
+ assert.equal(rows[0],'나차맘')
+})

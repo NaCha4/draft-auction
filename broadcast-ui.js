@@ -7,7 +7,7 @@ function trimCrowd(list){
 function appendCrowd(line){
  const {list,state:s}=broadcastView
  const row=document.createElement('div'),name=document.createElement('b')
- name.textContent=line.speaker
+ name.textContent=line.fanId==null?line.speaker:(s.names[line.fanId]??'선수')+'맘'
  name.className='fan'+(line.color??crowdNames.indexOf(line.speaker))
  row.append(name,document.createTextNode(line.text.replace(/P(\d+)/g,(_,id)=>s.names[id]??'선수')))
  list.append(row)
