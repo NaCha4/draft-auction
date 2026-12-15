@@ -95,7 +95,6 @@ function startDemo(fixed){
  const pause=$('#pauseDemo'),speed=$('#demoSpeed'),label=$('#demoLabel')
  pause.onclick=()=>{
   demo.paused=!demo.paused
-  if(demo.paused)radio.stop()
   pause.textContent=demo.paused?'재생':'일시정지'
   syncMusic()
  }

@@ -5,12 +5,6 @@ function showBroadcast(s){
  if(!demo&&!view.watching&&current.lease){
   view.watching=true
   room.root.child('broadcasts/'+code+'/'+current.lease+'/feed').on('child_added',snap=>{
-   if(snap.key.startsWith('voice_')){
-    const clip=snap.val()
-    if(snap.key==='voice_pack')view.feed.voice_pack=clip
-    radio.dynamic(snap.key,clip)
-    return
-   }
    view.feed[snap.key]=snap.val()
    if(view.key===snap.key||view.history.some(e=>e.key===snap.key))paintBroadcast()
   },()=>{view.watching=false})
@@ -19,10 +13,9 @@ function showBroadcast(s){
  if(s.phase==='live'){
   const aside=document.createElement('aside')
   aside.id='crowd'
-  aside.innerHTML='<div id="commentary" hidden></div><button type="button" aria-controls="crowdLines"></button><div id="crowdLines" role="log" aria-label="가상 관중 채팅"></div>'
+  aside.innerHTML='<button type="button" aria-controls="crowdLines"></button><div id="crowdLines" role="log" aria-label="가상 관중 채팅"></div>'
   main.append(aside)
-  radio.caption()
-  aside.querySelector('button').onclick=()=>{
+  aside.firstChild.onclick=()=>{
    view.closed=!view.closed
    paintBroadcast()
   }

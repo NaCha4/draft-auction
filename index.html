@@ -6,9 +6,9 @@
 <link rel="stylesheet" href="arena.css?v=sequence1">
 <link rel="stylesheet" href="intro.css?v=lane1">
 <link rel="stylesheet" href="results.css?v=1">
-<link rel="stylesheet" href="broadcast.css?v=radio1">
+<link rel="stylesheet" href="broadcast.css">
 <script defer src="functions/broadcast.js"></script>
-<script defer src="broadcast-ui.js?v=banter1"></script>
+<script defer src="broadcast-ui.js?v=banter2"></script>
 <script defer src="firebase-config.js"></script>
 <script defer src="art.js"></script>
 <script defer src="auction.js?v=ten1"></script>
@@ -17,20 +17,18 @@
 <script defer src="speech.js?v=speech1"></script>
 <script defer src="duel.js?v=demo1"></script>
 <script defer src="arena.js?v=ten1"></script>
-<script defer src="effects.js?v=radio1"></script>
+<script defer src="effects.js?v=sequence1"></script>
 <script defer src="music.js?v=seven1"></script>
 <script defer src="intro.js?v=lane2"></script>
 <script defer src="results.js?v=news1"></script>
-<script defer src="demo.js?v=radio1"></script>
-<script defer src="radio.js?v=1"></script>
-<script defer src="app.js?v=radio1"></script>
+<script defer src="demo.js?v=ten2"></script>
+<script defer src="app.js?v=crowd1"></script>
 </head><body>
 <canvas id="sky" aria-hidden="true"></canvas>
 <header><button id="sound" popovertarget="mixer" title="음량 설정"></button><button id="help" aria-label="이용 방법">?</button></header>
 <section id="mixer" popover aria-label="음량 설정">
  <div><label for="musicVolume">배경음악</label><input id="musicVolume" type="range" min="0" max="100"><output for="musicVolume"></output></div>
  <div><label for="effectsVolume">효과음</label><input id="effectsVolume" type="range" min="0" max="100"><output for="effectsVolume"></output></div>
- <div><label for="voiceVolume">AI 중계</label><input id="voiceVolume" type="range" min="0" max="100"><output for="voiceVolume"></output></div>
 </section>
 <main></main>
 <form id="speechForm" hidden>

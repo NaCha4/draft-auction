@@ -155,7 +155,6 @@ function bidBurst(s,reversal){
  const team=s.teams[side]
  if(!team)return
  const total=team.money+s.log.reduce((sum,sale)=>sum+(sale.id===team.id?sale.price:0),0)
- radio.bid(s,reversal,total)
  const full=s.price===team.money
  const first=firstBidSide(s)===side
  const power=full||reversal?1:first?0.45:Math.min(1,s.price/Math.max(total,1))

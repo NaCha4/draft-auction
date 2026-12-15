@@ -40,13 +40,9 @@ async function generate(facts,secret,request=fetch){
  const schema=pack?record(Object.fromEntries(packRoles.map(k=>[k,{type:'array',items:string}]))):
   news?record({headline:string,analysis:string,quote:string}):
   record({lines:{type:'array',items:record({speaker:{type:'string',enum:crowdNames},text:string})}})
- schema.properties.commentary=string
- schema.required.push('commentary')
- const instructions=(pack?packPrompt:'한국어 친구 내전 경매 방송. P숫자는 선수 닉네임 자리표시자이므로 그대로 사용. 팀은 1팀, 2팀으로 표기. 금액은 골드. 비하, 욕설, 링크, 실제 경기 전적이나 사실 날조 금지. sales는 최신순, 0골드는 무료 배정, left는 현재 잔액. '+
+ const instructions=pack?packPrompt:'한국어 친구 내전 경매 방송. P숫자는 선수 닉네임 자리표시자이므로 그대로 사용. 팀은 1팀, 2팀으로 표기. 금액은 골드. 비하, 욕설, 링크, 실제 경기 전적이나 사실 날조 금지. sales는 최신순, 0골드는 무료 배정, left는 현재 잔액. '+
  (news?'스포츠 신문 패러디. 최고가 영입(없으면 전원 무료)을 다룬 45자 이내 재치 있는 제목, 두 팀의 지출 전략을 비교한 두 문장, 가상 해설위원의 웃긴 한마디를 각각 작성. 속보 표시와 따옴표 생략.':
  highlightPrompt)
- )+' commentary는 별도 음성용 한국어 해설 한 문장. 22자 이내, 자연스러운 존댓말로 선수명, 팀명, 기호, 숫자, 영문 없이. '+
- (pack?'초반 입찰에서 예산 관리에 관한 재치 있는 조언.':news?'경매 결과와 지출을 반영한 짧은 마무리 총평.':'예산 절반 이상을 건 입찰에 대한 재치 있는 반응. 낙찰 여부나 현재 가격은 단정하지 마라.')
  const response=await request('https://api.openai.com/v1/responses',{
   method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},
   body:JSON.stringify({model:'gpt-6-luna',store:false,instructions,input:JSON.stringify(facts),
@@ -59,7 +55,6 @@ async function generate(facts,secret,request=fetch){
  if(data.status!=='completed')throw Error('Incomplete response')
  const output=data.output.flatMap(o=>o.content||[]).find(c=>c.type==='output_text')
  const value=JSON.parse(output.text)
- if(typeof value.commentary!=='string'||!/^([가-힣 .,!?…]{3,32})$/.test(value.commentary)||!/[가-힣]/.test(value.commentary))delete value.commentary
  if(pack){
   const seen=new Set(),result={}
   for(const role of packRoles){
@@ -75,7 +70,6 @@ async function generate(facts,secret,request=fetch){
    }
   }
   if(!seen.size)throw Error('Empty pack')
-  if(value.commentary)result.commentary=value.commentary
   return result
  }
  const valid=(v,n)=>typeof v==='string'&&v.trim()&&v.length<=n&&!/P\d+/.test(v.replace(/P\d+/g,p=>{
