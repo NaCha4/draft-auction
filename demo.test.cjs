@@ -37,6 +37,7 @@ for(const fixed of [true,false]){
  if(fixed){
   // First lane, paid sale, free split, paid sale. Voting starts after the full VS.
   const intros=Array.from(frames.filter(({state:s,time})=>s.choiceAt===time))
+  assert.deepEqual(intros.map(({state:s})=>s.queue[0]).sort(),[2,4,6,8])
   assert.deepEqual(intros.map(({state:s,time})=>context.laneVsStartsAt(s)-time),[0,2000,0,2000])
   const clock=vm.runInContext('demo={time:0}',context)
   for(const {state:s} of intros){
@@ -46,6 +47,8 @@ for(const fixed of [true,false]){
    assert.equal(context.choiceTime(s),1)
    clock.time++
    assert.equal(context.choiceTime(s),0)
+   const result=frames.find(frame=>frame.time===clock.time)
+   assert(result?.state.reveal||result?.effect==='bid')
   }
   assert(frames.some(frame=>frame.state.reveal))
   assert(frames.some(frame=>frame.effect==='reversal'))

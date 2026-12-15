@@ -31,10 +31,11 @@ function demoFrames(fixed){
   ]){
    s.choiceAt=time
    record()
-   time=choiceOpensAt(s)+1200
+   const opens=choiceOpensAt(s)
+   time=opens+bidWindow/2
    const votes=roomData.voted[roundKey(s)]={[first]:true,last:first}
    record()
-   time+=1300
+   time=opens+bidWindow
    votes[1-first]=true
    votes.last=1-first
    const player=s.queue[offset]
@@ -86,12 +87,12 @@ function startDemo(fixed){
  const bar=document.createElement('nav')
  bar.id='demoBar'
  bar.setAttribute('aria-label','데모 재생')
- bar.innerHTML=`<b>${eye} ${fixed?'롤':'랜덤'} 데모</b>
+ bar.innerHTML=`<b>${eye}<span id="demoLabel">${fixed?'롤':'랜덤'} 데모</span></b>
   <button id="pauseDemo">일시정지</button><button id="demoSpeed">1배속</button>
   <button id="replayDemo">다시 보기</button>
   <button id="exitDemo" aria-label="데모 나가기" title="데모 나가기">×</button>`
  document.body.append(bar)
- const pause=$('#pauseDemo'),speed=$('#demoSpeed')
+ const pause=$('#pauseDemo'),speed=$('#demoSpeed'),label=$('#demoLabel')
  pause.onclick=()=>{
   demo.paused=!demo.paused
   pause.textContent=demo.paused?'재생':'일시정지'
@@ -111,6 +112,7 @@ function startDemo(fixed){
   if(demo.time<frame.time)return
   state=frame.state
   current=frame.roomData
+  if(fixed&&state.phase==='done')label.textContent='롤 데모'
   hands=frame.pair?{key:duelKey(),pair:frame.pair}:null
   render()
   if(frame.effect)bidBurst(state,frame.effect==='reversal')

@@ -65,6 +65,7 @@ function showLaneIntro(s){
    }
   }
  }else if($('#laneVs')?.dataset.lane!==String(lane)){
+  if(demo)$('#demoLabel').textContent=lanes[lane]+' 데모'
   const player=id=>`<div class="vsTeam">${portrait(id)}<strong>${escapeText(s.names[id])}</strong></div>`
   main.innerHTML=`<section id="laneVs" data-lane="${lane}" role="dialog" aria-modal="true" aria-label="${lanes[lane]} 선수 소개">
    <span class="laneCall"><small>이번 라인</small><strong>${roleGlyph(lane)} ${lanes[lane]}</strong></span>
