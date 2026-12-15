@@ -38,17 +38,27 @@ function showBroadcast(s){
  paintBroadcast()
 }
 const crowdDeck={
- entrance:[1,['오늘 주인공 입장하십니다','다들 마우스 잡았냐','여기서부터 녹화 켠다','채팅창 갑자기 조용해짐','이름 뜨자마자 웃음 나옴','자 이제 눈치게임 시작']],
- thrifty:[0,['1팀 지갑에 손 떼','우리 아직 뽑을 사람 있잖아','팀장님 계산기 켜셨어요?','1팀 숨 한번 고르고','클릭 한 번에 얼마라고?','우리 예산 다들 기억하지?']],
- hype:[2,['2팀 여기서 기세 보여줘','우리 팀장 손 풀렸다','2팀 팬들 일어나','난 우리 팀장 믿는다','2팀 응원봉 흔드는 중','이 맛에 2팀 응원한다']],
- laugh:[1,['둘 다 안 들리는 척하네 ㅋㅋ','채팅 치다 가격 놓침','여기서 더 간다고?','이거 경매 맞지? ㅋㅋ','호가 버튼에 꿀 발랐냐','손에 땀나서 마우스 닦음']],
- romance:[3,['사랑하면 그럴 수 있지','금고에 넣어두면 뭐해','이유는 나중에 만들자','지금 아니면 언제 질러','통장보다 마음이 먼저다','딱 한 번만 더 누르자']],
- hot:[1,['가격에 동그라미 몇 개야','와 이거 클립 땄다','이제 숨 쉬어도 됨?','숫자 보고 안경 다시 씀','이 정도면 유니폼도 주나요']],
- passed:[1,['한 바퀴 더 돕니다 ㅋㅋ','재등장할 때 브금 바꿔줘','다음엔 다들 손 들자','다시 올 때까지 숨 참음']],
- arrival:[3,['@ 등장! 일단 박수부터','@ 기다린 사람 손','드디어 @ 차례다','@ 오늘 얼마까지 갈까','@ 입장곡 틀어주세요']],
- choice:[2,['@ vs # 이건 못 고른다','@ 아니면 #… 2팀 누구 봐?','둘 다 고르면 안 됨?','@ 쪽인가 # 쪽인가']],
- bid:[3,['@한테 이 정도는 써야지','@ 데려가려면 더 불러야지','@ 오늘 인기 뭐야','@ 이름 뜨니까 다들 진심이네','@ 벌써 유니폼 어울린다']]
+ entrance:[1,['어 왔다','본인 보고있냐ㅋㅋ','채팅치던애들 왜 조용함','어어 마이크 꺼라','디코 웃음소리 뭐냐','일단 클립 땀','ㄷㄱㄷㄱ','얘 얼마봄?']],
+ thrifty:[0,['아 사지마','우리팀장 마우스 압수','아니 그만ㅋㅋ','돈 남으면 나 줘','우린 아직 멀었다고','손 떼 손 떼','님아 잠깐만','나만 불안함?']],
+ hype:[2,['2팀 입찰 드가자','우리팀장 폼 뭐임','한번더 ㄱㄱ','우리꺼임 ㅅㄱ','2팀 가보자고','쫄?','어 우리 각인데','2팀 팬 여기 눕는다']],
+ laugh:[1,['어어어','이걸 삼?','ㅋㅋㅋㅋㅋㅋㅋㅋ','아니 님들아','이왜진','손가락에 자아있음?','ㅁㅊㅋㅋ','채팅치다 또오름']],
+ romance:[3,['사줘잉','니 돈 아니잖아ㅋㅋ','어차피 내일 못씀','남기면 이자줌?','좋아하면 그럴수있지','걍 사 일단 사','ㄱㅊ 내가 허락함','나만 맛있어보임?']],
+ hot:[1,['개비싸네 진짜ㅋㅋ','0 하나 빼고 본 사람 나임','이 가격 실화냐','형 일단 디코 좀 와봐','?????','ㅁㅊ 이거 클립좀']],
+ passed:[1,['다시 줄서셈ㅋㅋ','아무도 안누름?','유찰좌 입갤','앵콜ㅋㅋㅋㅋ','한바퀴 더 ㄱ','재방송 확정']],
+ arrival:[3,['@ 떴다','@ 이건 사야됨','@ 본인 입장해주세요','@ 얼마면 됨?','@ 일단 찜','@ 여기요 여기']],
+ choice:[2,['@ vs # 밸런스게임 뭐냐','@ 아님 #?','둘다 찍으면 안됨?','@ ㄱㄱ 아 잠만 #','나만 # 각 보임?']],
+ bid:[3,['@ 이정도면 혜자지','@ 사고 생각하자','@ 본인 지금 웃고있을듯','@ 못참지','@ 일단 장바구니 ㄱ','@ 우리집 올래?']]
 }
+const crowdReplies=[
+ [[0,'이걸 삼?'],[3,'그럼 대여함?'],[1,'대여 뭐냐ㅋㅋㅋㅋ']],
+ [[1,'$ 실화냐'],[3,'무이자 됨?'],[0,'할부로 경매하냐고ㅋㅋ']],
+ [[0,'나머진 뭘로 삼'],[3,'인맥'],[1,'아 인맥 ㅋㅋㅋㅋ']],
+ [[2,'@한테 $ 태움??'],[3,'@한텐 비밀로 하자'],[1,'여기 다 보인다고ㅋㅋ']],
+ [[1,'$에 뭐 더 딸려옴?'],[3,'디코 입장권'],[0,'원래 있잖아']],
+ [[0,'취소버튼 어딨음'],[1,'없는데요'],[0,'아']],
+ [[3,'싼데?'],[1,'님이 사셈 그럼'],[3,'전 관전인데요']],
+ [[1,'방금 $ 본거 나만임?'],[2,'나도 봄'],[0,'난 안본걸로 할게']]
+]
 function crowdSession(seed){
  const used=new Set(),recent=[]
  let random=1
@@ -57,7 +67,7 @@ function crowdSession(seed){
   random=(Math.imul(random,1664525)+1013904223)>>>0
   return items[Math.floor(random/4294967296*items.length)]
  }
- return {used,recent,choose}
+ return {used,recent,choose,replies:[]}
 }
 function localLines(f,session=crowdSession(f.key),pack={}){
  const {bid,teams,target,other,top,lastSale,deferred}=f
@@ -77,13 +87,23 @@ function localLines(f,session=crowdSession(f.key),pack={}){
  if(bid){
   const {gold,team}=bid,t=teams[team-1]
   const high=gold>=t.budget/2
+  // Keep the three replies together even if the live response arrives late.
+  if(high&&(session.lastHot!==target||choose([false,false,true]))){
+   session.lastHot=target
+   const reply=choose(crowdReplies.filter(group=>!session.replies.includes(group)))
+   session.replies.push(reply)
+   if(session.replies.length===crowdReplies.length)session.replies.shift()
+   for(const [n,text] of reply)say(n,text.replaceAll('@',target).replaceAll('$',String(gold)))
+   say(4,team+'팀 낙찰 시 '+(t.left-gold)+'골드 남음')
+   return lines
+  }
   pick(choose([team===1?'thrifty':'hype','romance','laugh']))
   if(high||t.left-gold<100||choose([true,false,false])){
    say(4,choose([team+'팀 '+gold+'골드 낙찰 시 잔액 '+(t.left-gold)+'골드',
     target+' 현재 '+gold+'골드',team+'팀 예산의 '+Math.round(100*gold/t.budget)+'% 입찰 중']))
   }else if(top&&gold>top.gold&&!used.has('record:'+top.player)){
    used.add('record:'+top.player)
-   say(4,top.player+' 낙찰가 '+top.gold+'골드를 넘겼어요')
+   say(4,top.player+'도 '+top.gold+'였는데 벌써 넘김')
   }else pick(lines[0].speaker===crowdNames[3]?'laugh':'bid')
   if(high&&lines[0].speaker!==crowdNames[1])pick('hot')
  }else{

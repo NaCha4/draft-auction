@@ -34,6 +34,20 @@ for(const fixed of [true,false])test('Replay '+(fixed?'lanes':'random'),()=>{
 const game={phase:'live',queue:[2],offer:{price:10,winner:0},teams:[{id:0,money:1000},{id:1,money:1000}]}
 const done={...game,phase:'done',queue:[],teams:[{id:0,money:150},game.teams[1]],log:[{player:2,id:0,price:850}]}
 const facts=eventFor(game,done)
+test('High bids rotate distinct exchanges and show the projected balance',()=>{
+ const session=ctx.crowdSession('banter')
+ const exchanges=new Set()
+ for(let id=2;id<10;id++){
+  const f=broadcastFacts({...game,queue:[id],offer:{price:850,winner:0}})
+  const lines=ctx.localLines(f,session)
+  assert.equal(lines.length,4)
+  assert.notEqual(lines[0].speaker,lines[1].speaker)
+  assert.match(lines[3].text,/낙찰 시 150골드/)
+  assert.ok(lines.every(line=>!/@|\$/.test(line.text)))
+  exchanges.add(lines.slice(0,3).map(l=>l.text.replace(/P\d+/g,'P')).join('|'))
+ }
+ assert.equal(exchanges.size,8)
+})
 test('Batch lines are used once and a repaint preserves the selection',()=>{
  const pack=Object.fromEntries(['entrance','thrifty','hype','laugh','romance'].map(k=>
   [k,[1,2,3,4].map(i=>k+i)]))
@@ -72,9 +86,10 @@ test('Responses API contract, errors and unknown ids',async()=>{
  const article={headline:'P2 영입',analysis:'1팀 승부수',quote:'와'}
  assert.deepEqual(await generate(facts,'test',mock(article)),article)
  const lines=[{speaker:'낭만파',text:'P2 최고'}]
- const pack={entrance:['등장','등장ㅋㅋ','P4','300골드'],thrifty:[],hype:[],laugh:[],romance:[]}
+ const pack={entrance:['등장','등장ㅋㅋ','P4','300골드'],thrifty:[],hype:[],laugh:['ㅋㅋㅋ','ㅋㅋㅋㅋㅋㅋ'],romance:[]}
  const clean=await generate({key:'pack'},'test',mock(pack))
  assert.deepEqual(clean.entrance,['등장'])
+ assert.deepEqual(clean.laugh,['ㅋㅋㅋ'])
  assert.deepEqual(await generate(broadcastFacts(game),'test',mock({lines})),{lines})
  await assert.rejects(generate(facts,'test',mock({...article,headline:'P99'})))
  await assert.rejects(generate(facts,'test',async()=>({ok:false,status:429})))
