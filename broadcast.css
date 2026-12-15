@@ -1,0 +1,17 @@
+#crowd{width:min(1120px,100%);align-self:start;background:var(--ink);color:#fff9e6;border:3px solid var(--ink);border-radius:13px;overflow:hidden;box-shadow:0 4px #11132d;text-align:left}
+#crowd button{width:100%;padding:9px 6px;font-size:14px;border:0;background:#ffda6b}
+#crowdLines{height:165px;overflow:auto;scrollbar-color:#65668d transparent;padding:6px 12px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+#crowdLines div{padding:5px 0;border-bottom:1px dashed #ffffff24}
+#crowdLines b{margin-right:8px;white-space:nowrap}
+#crowdLines b:before{content:'● ';font-size:10px}
+.fan0{color:#82efba}.fan1{color:#d4a2ff}.fan2{color:#86cfff}.fan3{color:#ffda6b}.fan4{color:#ff98a5}
+main:has(#crowd){gap:18px;align-content:center}
+@media(min-width:1260px){
+ main:has(#crowd){grid-template-columns:minmax(0,1120px) 272px;justify-content:center}
+ #crowdLines{height:clamp(350px,58vh,580px)}
+}
+#auctionNews{margin:18px 0 10px;text-align:left;border-block:3px double var(--ink);padding:14px 4px;overflow-wrap:anywhere}
+#auctionNews small{color:#8a3828;font-weight:bold}
+#auctionNews h3{margin:7px 0;font-size:clamp(17px,3vw,22px)}
+#auctionNews p,#auctionNews blockquote{font:15px/1.65 system-ui,sans-serif;margin:5px 0}
+#auctionNews blockquote{background:#fff0b9;border-left:4px solid #bd7626;padding:7px 12px;font-weight:bold}

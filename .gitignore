@@ -3,3 +3,6 @@ peerjs-LICENSE.txt
 .firebase/
 firebase-debug.log*
 database-debug.log*
+node_modules/
+.env*
+.secret.local

@@ -39,9 +39,32 @@ Firebase Authentication 익명 로그인과 Realtime Database를 사용합니다
 
 마지막 사용자가 나가기를 누르면 방과 비공개 선택 데이터를 함께 삭제합니다. 비정상 종료 시 Firebase가 연결 종료를 감지한 뒤 GitHub Actions가 10분 간격으로 정리합니다. 예약 실행은 지연될 수 있습니다. 이전 버전 방은 새 버전에서 처음 접속한 뒤부터 적용됩니다.
 
+## GPT Luna 가상 관중과 내전 스포츠
+
+경매 중에는 관중석 제목으로 채팅을 접고 펼칠 수 있습니다. 넓은 화면에서는 오른쪽, 좁은 화면에서는 경매장 아래에 표시됩니다. 경매가 끝나면 최종 결과 창에서 기사를 볼 수 있습니다. 롤은 진영 선택이 끝난 뒤 팀 색상을 반영합니다.
+
+데모에서는 로컬 문구만 사용합니다. 실제 방에서도 생성 전이나 API 오류, 한도 소진 시에는 경매 기록으로 만든 자동 중계와 요약이 표시됩니다. 생성 결과가 도착하면 해당 항목에 GPT Luna 표시가 붙습니다. 가상 해설과 관중 발언은 패러디입니다.
+
+### 서버 설정
+
+GitHub Pages에는 프런트엔드와 공유 파일 `functions/broadcast.js`를 함께 배포합니다. 실제 AI 생성에는 [Firebase Cloud Functions](https://firebase.google.com/docs/functions/get-started)용 Blaze 요금제, Node.js 22와 npm, OpenAI API 사용이 가능한 키가 필요합니다. 프로젝트 루트에서 다음을 실행합니다.
+
+```powershell
+npm install --prefix functions
+npx firebase-tools login
+npx firebase-tools functions:secrets:set OPENAI_API_KEY --project auction-33f12
+npx firebase-tools deploy --only "database,functions:auctionBroadcast,functions:clearAuctionBroadcast" --project auction-33f12
+```
+
+키는 [Secret Manager 입력 프롬프트](https://firebase.google.com/docs/functions/config-env)에만 입력하세요. 공개 파일과 저장소에 넣지 마세요. 프로젝트 변경 시 배포 대상과 `functions/index.js`의 리전을 Realtime Database 위치에 맞추세요. 배포 후 실제 방에서 첫 입찰과 종료를 진행하고 두 브라우저에 같은 생성 결과가 보이는지 확인하세요.
+
+서버는 [GPT-6 Luna](https://developers.openai.com/api/docs/models/gpt-6-luna)에 선수 번호, 팀 구성과 예산, 공개 경매 기록을 보냅니다. 닉네임은 브라우저에서 복원합니다. 방 코드, 인증 정보, 말풍선과 비공개 투표는 모델에 보내지 않습니다. 생성물은 별도 경로에 저장하고 방 삭제 시 정리합니다.
+
+비용 관리를 위해 방당 채팅 요청은 최대 24회, 종료 기사는 1회입니다. 전체 프로젝트에서 UTC 하루 300회로 제한하며 실패한 호출도 포함합니다. 한도는 `functions/index.js`에서 조정할 수 있습니다. Firebase 트리거 실행 및 데이터베이스 사용료는 별도입니다.
+
 ## 개발
 
-로컬 HTTP 서버에서 index.html을 열어 확인합니다. Node.js가 있으면 `node auction.test.cjs`로 경매 규칙을 검사할 수 있습니다.
+로컬 HTTP 서버에서 index.html을 열어 확인합니다. `node --test auction.test.cjs demo.test.cjs broadcast.test.cjs`로 경매 규칙, 데모, 모의 API와 기사 출력을 검사합니다.
 
 로컬 Realtime Database 에뮬레이터를 127.0.0.1 포트 9006에서 실행한 뒤 PowerShell에서 rules.test.ps1로 demo-auction 네임스페이스의 권한을 테스트합니다.
 

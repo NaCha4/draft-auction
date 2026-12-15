@@ -303,6 +303,7 @@ function render(){
  if(arena&&s.phase==='done'&&!isFinalDuel(s))html+='<button class="primary" id="seeResults">최종 결과 보기</button>'
  panel(html+'<button class="link" id="leave">나가기</button>')
  bindResults(s)
+ if(arena)showBroadcast(s)
  syncSpeech(s)
  if(arena){
   main.firstElementChild.classList.add('arenaPanel')

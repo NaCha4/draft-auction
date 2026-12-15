@@ -58,6 +58,7 @@ function bindResults(s){
   <small>${result.mode}</small><h2 id="resultTitle">최종 경매 결과</h2>
   ${result.high?'<div class="record"><strong>♛ 최고가</strong> '+result.stars.map(escapeText).join(' · ')+' '+gold(result.high)+'</div>':''}
   <div class="scoreTeams">${teams}</div>
+  <article id="auctionNews" aria-live="polite"></article>
   <div class="resultActions"><button id="copyScore">디스코드용 복사</button><button class="primary" id="saveScore">이미지 저장</button></div>
   <div id="scoreNotice" role="status"></div>`
  box.querySelector('.resultClose').onclick=()=>box.close()

@@ -1,5 +1,14 @@
 {
   "rules": {
+    "broadcasts": {
+      "$room": {
+        "$lease": {
+          "feed": {
+            ".read": "auth != null && root.child('rooms').child($room).child('lease').val() === $lease && root.child('rooms').child($room).child('presence').exists()"
+          }
+        }
+      }
+    },
     "rooms": {
       "$room": {
         ".read": "auth != null && $room.matches(/^[A-Z2-9]{8}$/) && (!data.child('lease').exists() || data.child('presence').exists())",
