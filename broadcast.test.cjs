@@ -31,6 +31,11 @@ for(const fixed of [true,false])test('Replay '+(fixed?'lanes':'random'),()=>{
 const game={phase:'live',queue:[2],offer:{price:10,winner:0},teams:[{id:0,money:1000},{id:1,money:1000}]}
 const done={...game,phase:'done',queue:[],teams:[{id:0,money:150},game.teams[1]],log:[{player:2,id:0,price:850}]}
 const facts=eventFor(game,done)
+test('Analyst reports a projection until the winning bid settles',()=>{
+ const bid=broadcastFacts({...game,offer:{price:850,winner:0}})
+ const ai={lines:[{speaker:'분석데스크',text:'1팀 잔액 150골드'}]}
+ assert.equal(ctx.eventLines(bid,ai)[0].text,'1팀 850골드 낙찰 시 잔액 150골드')
+})
 test('High bid and non-game updates',()=>{
  const bid=price=>({...game,offer:{price,winner:0}})
  assert.equal(eventFor(game,bid(20)),undefined)

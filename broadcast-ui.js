@@ -55,6 +55,15 @@ function localArticle(f){
   analysis:f.teams.map(t=>t.team+'팀 잔액 '+t.left+'골드').join(', ')+'로 경매가 마무리됐다.',
   quote:share>=.5?'이 가격이면 첫 킬보다 첫 영수증이 더 무섭겠는데요.':'이제 하이라이트 영상에 몸값 자막이 따라다니겠네요.'}
 }
+function eventLines(event,generated){
+ if(!generated)return localLines(event)
+ // The bid hasn't been deducted yet. Keep financial commentary tied to this snapshot.
+ if(!event.bid)return generated.lines
+ const {team,gold}=event.bid
+ const left=event.teams[team-1].left-gold
+ return generated.lines.map(line=>line.speaker===crowdNames[4]?
+  {...line,text:team+'팀 '+gold+'골드 낙찰 시 잔액 '+left+'골드'}:line)
+}
 function paintBroadcast(){
  const {feed,state:s,facts:f,history,closed}=broadcastView
  const nick=text=>text.replace(/P(\d+)/g,(_,id)=>s.names[id]??'선수')
@@ -82,7 +91,7 @@ function paintBroadcast(){
  toggle.textContent='● 가상 관중  ·  '+(ai?'GPT Luna':'자동 중계')+(closed?'  ＋':'  −')
  toggle.setAttribute('aria-expanded',String(!closed))
  list.hidden=closed
- const lines=history.flatMap(event=>feed[event.key]?.lines||localLines(event)).slice(-18)
+ const lines=history.flatMap(event=>eventLines(event,feed[event.key])).slice(-18)
  list.replaceChildren()
  for(const {speaker,text} of lines){
   const row=document.createElement('div'),name=document.createElement('b')
