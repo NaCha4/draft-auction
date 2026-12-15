@@ -24,16 +24,15 @@ for(const fixed of [true,false])test('Replay '+(fixed?'lanes':'random'),()=>{
   assert.equal(facts.key,broadcastFacts(state).key)
   assert.ok(facts.teams.every(t=>t.budget===1000))
   assert.ok(!state.names.some(n=>JSON.stringify(facts).includes(n)))
-  if(facts.key!=='news')assert.ok(ctx.localLines(facts).length>=2)
+  assert.ok(ctx.localLines(facts).length>=2)
  }
- assert.equal(events.at(-1),'news')
  assert.equal(new Set(events).size,events.length)
  assert.equal(events[0],'pack')
- assert.equal(events.length,fixed?3:2)
+ assert.equal(events.length,fixed?2:1)
 })
 const game={phase:'live',queue:[2],offer:{price:10,winner:0},teams:[{id:0,money:1000},{id:1,money:1000}]}
 const done={...game,phase:'done',queue:[],teams:[{id:0,money:150},game.teams[1]],log:[{player:2,id:0,price:850}]}
-const facts=eventFor(game,done)
+const facts=broadcastFacts(game)
 test('High bids rotate distinct exchanges and show the projected balance',()=>{
  const session=ctx.crowdSession('banter')
  const exchanges=new Set()
@@ -72,7 +71,7 @@ test('High bid and non-game updates',()=>{
  assert.equal(eventFor(game,bid(850)).bid.gold,850)
  assert.equal(eventFor(bid(850),bid(900)),undefined)
  assert.equal(eventFor(game,{...done,log:[{player:'private',price:1,id:0}]}),undefined)
- assert.equal(broadcastFacts({...done,log:[]}).top,null)
+ assert.equal(eventFor(game,done),undefined)
 })
 test('Responses API contract, errors and unknown ids',async()=>{
  const mock=value=>async(url,opts)=>{
@@ -83,33 +82,15 @@ test('Responses API contract, errors and unknown ids',async()=>{
   assert.equal(body.text.format.strict,true)
   return {ok:true,json:async()=>({status:'completed',output:[{content:[{type:'output_text',text:JSON.stringify(value)}]}]})}
  }
- const article={headline:'P2 영입',analysis:'1팀 승부수'}
- assert.deepEqual(await generate(facts,'test',mock(article)),article)
  const lines=[{speaker:'낭만파',text:'P2 최고'}]
  const pack={entrance:['등장','등장ㅋㅋ','P4','300골드'],thrifty:[],hype:[],laugh:['ㅋㅋㅋ','ㅋㅋㅋㅋㅋㅋ'],romance:[]}
  const clean=await generate({key:'pack'},'test',mock(pack))
  assert.deepEqual(clean.entrance,['등장'])
  assert.deepEqual(clean.laugh,['ㅋㅋㅋ'])
  assert.deepEqual(await generate(broadcastFacts(game),'test',mock({lines})),{lines})
- await assert.rejects(generate(facts,'test',mock({...article,headline:'P99'})))
+ await assert.rejects(generate(facts,'test',mock({lines:[{speaker:'낭만파',text:'P99'}]})))
  await assert.rejects(generate(facts,'test',async()=>({ok:false,status:429})))
 })
-test('Final side swap, nickname as text, exact share and remaining balance',()=>{
- const element=()=>({style:{},children:[],replaceChildren(){this.children=[]},append(el){this.children.push(el)}})
- const article=element()
- ctx.document={createElement:element}
- ctx.$=()=>article
- ctx.facts=facts
- vm.runInContext("current={blueTeam:1};broadcastView.state={fixedLanes:true,names:['A','B','<나차>']};broadcastView.facts=facts;paintBroadcast()",ctx)
- const all=node=>[node.textContent,...node.children.map(all)].join(' ')
- const text=all(article)
- assert.match(text,/내전일보/)
- assert.doesNotMatch(text,/자동 요약|가상 기사|해설위원|영수증/)
- assert.match(text,/레드팀 최고가 영입은 <나차>/)
- assert.match(text,/85%/)
- assert.match(text,/레드팀 잔액 150골드/)
-})
-
 test('Duplicate database delivery, room cleanup and daily cap',async()=>{
  const data=new Map(),handlers={}
  let calls=0
@@ -129,7 +110,7 @@ test('Duplicate database delivery, room cleanup and daily cap',async()=>{
   'firebase-functions/params':{defineSecret:()=>({value:()=>''})},
   'firebase-admin/app':{initializeApp(){}},
   'firebase-admin/database':{getDatabase:()=>({ref})},
-  './luna':{eventFor,generate:async()=>{calls++;return {headline:'test'}}}
+  './luna':{eventFor,generate:async()=>{calls++;return {entrance:['test']}}}
  }
  vm.runInNewContext(fs.readFileSync(__dirname+'/functions/index.js','utf8'),{exports:handlers,require:id=>modules[id],console})
  const snapshot=(game,lease)=>({
@@ -138,9 +119,13 @@ test('Duplicate database delivery, room cleanup and daily cap',async()=>{
  })
  const event=lease=>({params:{code:'ABCDEFGH'},data:{before:snapshot(game,lease),after:snapshot(done,lease)}})
  await Promise.all([handlers.auctionBroadcast(event('a')),handlers.auctionBroadcast(event('a'))])
+ assert.equal(calls,0)
+ assert.equal(data.size,0)
+ const start=lease=>({...event(lease),time:new Date().toISOString(),data:{before:snapshot({...game,phase:'ready'},lease),after:snapshot(game,lease)}})
+ await Promise.all([handlers.auctionBroadcast(start('a')),handlers.auctionBroadcast(start('a'))])
  assert.equal(calls,1)
- const path='broadcasts/ABCDEFGH/a/feed/news'
- assert.equal(data.get(path).headline,'test')
+ const path='broadcasts/ABCDEFGH/a/feed/pack'
+ assert.equal(data.get(path).entrance[0],'test')
  await handlers.clearAuctionBroadcast({params:event('a').params,data:snapshot(done,'a')})
  assert.ok(!data.has(path))
  const live=(old,price)=>({params:event('c').params,time:new Date().toISOString(),
@@ -148,10 +133,10 @@ test('Duplicate database delivery, room cleanup and daily cap',async()=>{
  await handlers.auctionBroadcast(live({...game,phase:'ready'},0))
  await Promise.all([500,600,850].map(price=>handlers.auctionBroadcast(live(game,price))))
  await handlers.auctionBroadcast(event('c'))
- assert.equal(calls,4)
+ assert.equal(calls,3)
  data.set('broadcastUsage/'+new Date().toISOString().slice(0,10),300)
- await handlers.auctionBroadcast(event('b'))
- assert.equal(calls,4)
+ await handlers.auctionBroadcast(start('b'))
+ assert.equal(calls,3)
 })
 for(const fixed of [true,false])test('Continuous crowd rate and identities '+(fixed?'lanes':'random'),()=>{
  const frames=ctx.demoFrames(fixed),seed=fixed?'DEMO':'DEMO-RANDOM'

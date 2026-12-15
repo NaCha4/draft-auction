@@ -13,10 +13,9 @@ exports.auctionBroadcast=onValueUpdated({...options,secrets:[apiKey],timeoutSeco
  const facts=eventFor(before.child('game').val(),after.child('game').val())
  if(!facts)return
  const db=getDatabase(),base=db.ref('broadcasts/'+event.params.code+'/'+lease)
- const news=facts.key==='news'
- if(!news&&Date.now()-Date.parse(event.time)>10000)return
- // One pack, one high-bid reaction and one article, even with concurrent events.
- const slot=news?'news':facts.key==='pack'?'pack':'highlight'
+ if(Date.now()-Date.parse(event.time)>10000)return
+ // One pack, one high-bid reaction, even with concurrent events.
+ const slot=facts.key==='pack'?'pack':'highlight'
  const claim=await base.child('claims').transaction(old=>{
   if(old?.[slot])return
   return {...old,[slot]:facts.key}

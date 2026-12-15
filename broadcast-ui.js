@@ -26,47 +26,46 @@ function tickCrowd(){
 function showBroadcast(s){
  const v=broadcastView
  v.state=s
+ if(s.phase!=='live'){
+  clearInterval(v.timer)
+  v.timer=null
+  v.key=null
+  v.resize?.disconnect()
+  return
+ }
  const facts=broadcastFacts(s),changed=v.key!==facts.key
  v.key=facts.key
  v.facts=facts
- if(s.phase==='live'){
-  if(!v.list){
-   const seed=current.lease||code
-   v.session=crowdSession(seed)
-   v.stream=createStream(seed,s.fixedLanes)
-   v.aside=document.createElement('aside')
-   v.aside.id='crowd'
-   v.list=document.createElement('div')
-   v.list.id='crowdLines'
-   v.list.setAttribute('aria-label','실시간 채팅')
-   v.aside.append(v.list)
-   v.resize=new ResizeObserver(()=>trimCrowd(v.list))
-   v.resize.observe(v.list)
-  }
-  main.append(v.aside)
-  if(changed){
-   facts.lines=localLines(facts,v.session,v.feed.pack)
-   eventLines(facts,v.feed[facts.key]).forEach(appendCrowd)
-   streamEvent(v.stream,facts)
-  }
-  if(!v.timer){
-   v.stream.next=null
-   v.timer=setInterval(tickCrowd,50)
-   tickCrowd()
-  }
- }else{
-  clearInterval(v.timer)
-  v.timer=null
-  v.resize?.disconnect()
-  if(s.phase==='done')paintBroadcast()
+ if(!v.list){
+  const seed=current.lease||code
+  v.session=crowdSession(seed)
+  v.stream=createStream(seed,s.fixedLanes)
+  v.aside=document.createElement('aside')
+  v.aside.id='crowd'
+  v.list=document.createElement('div')
+  v.list.id='crowdLines'
+  v.list.setAttribute('aria-label','실시간 채팅')
+  v.aside.append(v.list)
+  v.resize=new ResizeObserver(()=>trimCrowd(v.list))
+  v.resize.observe(v.list)
+ }
+ main.append(v.aside)
+ if(changed){
+  facts.lines=localLines(facts,v.session,v.feed.pack)
+  eventLines(facts,v.feed[facts.key]).forEach(appendCrowd)
+  streamEvent(v.stream,facts)
+ }
+ if(!v.timer){
+  v.stream.next=null
+  v.timer=setInterval(tickCrowd,50)
+  tickCrowd()
  }
  if(!demo&&!v.watching&&current.lease){
   v.watching=true
   room.root.child('broadcasts/'+code+'/'+current.lease+'/feed').on('child_added',snap=>{
    v.feed[snap.key]=snap.val()
    if(v.key!==snap.key)return
-   if(v.key==='news')paintBroadcast()
-   else if(v.list?.isConnected)eventLines(v.facts,v.feed[v.key]).forEach(appendCrowd)
+   if(v.list?.isConnected)eventLines(v.facts,v.feed[v.key]).forEach(appendCrowd)
   },()=>{v.watching=false})
  }
 }
@@ -150,13 +149,6 @@ function localLines(f,session=crowdSession(f.key),pack={}){
  }
  return lines
 }
-function localArticle(f){
- if(!f.top)return {headline:'두 팀 모두 지갑 닫았다… 전원 무료 배정으로 경매 마감',analysis:'두 팀장 모두 초기 예산을 고스란히 남긴 채 최종 명단을 확정했다.'}
- const {player,gold,team}=f.top
- const share=gold/f.teams[team-1].budget
- return {headline:player+', '+gold+'골드로 최고가… '+(share>=.5?'팀장이 건 승부수':'경매장 시선 집중'),
-  analysis:f.teams.map(t=>t.team+'팀 잔액 '+t.left+'골드').join(', ')+'로 경매가 마무리됐다.'}
-}
 function eventLines(event,generated){
  if(!generated)return event.lines||localLines(event)
  // The bid hasn't been deducted yet. Keep financial commentary tied to this snapshot.
@@ -165,44 +157,4 @@ function eventLines(event,generated){
  const left=event.teams[team-1].left-gold
  return generated.lines.map(line=>line.speaker===crowdNames[4]?
   {...line,text:team+'팀 '+gold+'골드 낙찰 시 잔액 '+left+'골드'}:line)
-}
-function paintBroadcast(){
- const {state:s,facts:f,feed}=broadcastView
- const article=$('#auctionNews')
- if(!article||f.key!=='news')return
- const news=feed.news||localArticle(f)
- const team=n=>(s.fixedLanes?current.blueTeam:0)===n-1?'블루팀':'레드팀'
- const nick=text=>text.replace(/P(\d+)/g,(_,id)=>s.names[id]??'선수')
- const format=text=>nick(text.replace(/([12])팀/g,(_,n)=>team(+n)))
- const top=f.top,t=top&&f.teams[top.team-1]
- const lead=top?team(top.team)+' 최고가 영입은 '+nick(top.player)+'. 계약금은 '+top.gold+'골드로, 초기 예산 '+t.budget+'골드의 '+Number((100*top.gold/t.budget).toFixed(1))+'%다.':
-  '양 팀이 한 푼도 쓰지 않고 선수 구성을 마쳤다.'
- const add=(parent,tag,cls,text)=>{
-  const node=document.createElement(tag)
-  node.className=cls
-  node.textContent=text
-  parent.append(node)
-  return node
- }
- article.replaceChildren()
- const mast=add(article,'div','newsMast','')
- add(mast,'strong','','내전일보')
- add(mast,'span','','e스포츠  /  경매 결산')
- add(article,'h3','',format(news.headline.replace(/^\s*\[속보\]\s*/,'')))
- const free=f.sales.filter(r=>!r.gold).length
- add(article,'div','newsDeck','유료 영입 '+(f.sales.length-free)+'명  ·  무료 배정 '+free+'명  ·  총지출 '+f.sales.reduce((n,r)=>n+r.gold,0)+'골드')
- add(article,'p','lead',lead)
- add(article,'p','',format(news.analysis))
- const chart=add(article,'figure','spending','')
- add(chart,'figcaption','','팀별 예산 집행률')
- for(const side of f.teams){
-  const label=team(side.team),spent=side.budget-side.left
-  const pct=side.budget?Math.round(1000*spent/side.budget)/10:0
-  const row=add(chart,'div',label==='블루팀'?'blueSpend':'redSpend','')
-  add(row,'b','',label)
-  const track=add(row,'span','budgetTrack','')
-  add(track,'i','','').style.width=pct+'%'
-  add(row,'strong','',pct+'%')
-  add(row,'span','leftGold','잔액 '+side.left+'골드')
- }
 }

@@ -1,6 +1,6 @@
 const {broadcastFacts,crowdNames}=require('./broadcast')
 function eventFor(before,after){
- if(!before||!after||!['live','done'].includes(after.phase))return
+ if(!before||!after||after.phase!=='live')return
  // Room data is client-authored. Reject anything outside the small numeric payload.
  const safe=g=>Array.isArray(g.teams)&&g.teams.length===2&&g.teams.every(t=>
   Number.isSafeInteger(t?.id)&&Number.isSafeInteger(t.money))&&
@@ -10,7 +10,6 @@ function eventFor(before,after){
   (!g.log||Array.isArray(g.log)&&g.log.length<=24&&g.log.every(r=>
    Number.isSafeInteger(r?.player)&&Number.isSafeInteger(r.price)&&(r.deferred||Number.isSafeInteger(r.id))))
  if(!safe(before)||!safe(after))return
- if(after.phase==='done')return before.phase==='live'?broadcastFacts(after):undefined
  if(before.phase==='ready')return {key:'pack',mode:after.fixedLanes?'롤':'랜덤'}
  if(before.phase!=='live'||!after.offer.price)return
  const facts=broadcastFacts(after)
@@ -35,20 +34,17 @@ const highlightPrompt=chatStyle+`
 const string={type:'string'}
 const record=properties=>({type:'object',properties,required:Object.keys(properties),additionalProperties:false})
 async function generate(facts,secret,request=fetch){
- const news=facts.key==='news'
  const pack=facts.key==='pack'
  const schema=pack?record(Object.fromEntries(packRoles.map(k=>[k,{type:'array',items:string}]))):
-  news?record({headline:string,analysis:string}):
   record({lines:{type:'array',items:record({speaker:{type:'string',enum:crowdNames},text:string})}})
  const instructions=pack?packPrompt:'한국어 친구 내전 경매 방송. P숫자는 선수 닉네임 자리표시자이므로 그대로 사용. 팀은 1팀, 2팀으로 표기. 금액은 골드. 비하, 욕설, 링크, 실제 경기 전적이나 사실 날조 금지. sales는 최신순, 0골드는 무료 배정, left는 현재 잔액. '+
- (news?'한국 e스포츠 신문 경매 결산. 최고가 영입(없으면 전원 무료)을 다룬 45자 이내의 구체적인 헤드라인과, 두 팀의 지출 전략을 실제 낙찰 내역으로 비교하는 기사 본문 3문장. 본문은 두 번째 영입이나 무료 배정 등 추가 사실을 짚어라. 최고가와 초기 예산 대비 비율은 화면에 이미 표시된다. 인터뷰, 인용, 속보 표시, 제목 접두어 금지.':
- highlightPrompt)
+ highlightPrompt
  const response=await request('https://api.openai.com/v1/responses',{
   method:'POST',headers:{Authorization:'Bearer '+secret,'Content-Type':'application/json'},
   body:JSON.stringify({model:'gpt-6-luna',store:false,instructions,input:JSON.stringify(facts),
-   reasoning:{effort:'low'},max_output_tokens:pack?1250:news?1100:650,
-   text:{format:{type:'json_schema',name:news?'article':'crowd',strict:true,schema}}}),
-  signal:AbortSignal.timeout(news||pack?25000:8500)
+   reasoning:{effort:'low'},max_output_tokens:pack?1250:650,
+   text:{format:{type:'json_schema',name:'crowd',strict:true,schema}}}),
+  signal:AbortSignal.timeout(pack?25000:8500)
  })
  if(!response.ok)throw Error('OpenAI HTTP '+response.status)
  const data=await response.json()
@@ -76,8 +72,7 @@ async function generate(facts,secret,request=fetch){
   const ids=[...facts.sales.map(r=>r.player),...facts.teams.map(t=>t.captain),facts.target,facts.other,facts.deferred]
   return ids.includes(p)?'':p
  }))
- if(news&&valid(value.headline,90)&&valid(value.analysis,450))return value
- if(!news&&Array.isArray(value.lines)&&value.lines.length>0&&value.lines.length<=4&&
+ if(Array.isArray(value.lines)&&value.lines.length>0&&value.lines.length<=4&&
   value.lines.every(l=>crowdNames.includes(l.speaker)&&valid(l.text,70)))return value
  throw Error('Invalid broadcast')
 }
