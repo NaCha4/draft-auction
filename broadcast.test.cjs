@@ -110,18 +110,20 @@ test('Duplicate database delivery, room cleanup and daily cap',async()=>{
   'firebase-functions/params':{defineSecret:()=>({value:()=>''})},
   'firebase-admin/app':{initializeApp(){}},
   'firebase-admin/database':{getDatabase:()=>({ref})},
-  './luna':{eventFor,generate:async()=>{calls++;return {headline:'test'}}}
+  './voice':{speak:async()=>Buffer.from('audio')},
+  './luna':{eventFor,generate:async()=>{calls++;return {headline:'test',commentary:'경매가 끝났습니다.'}}}
  }
  vm.runInNewContext(fs.readFileSync(__dirname+'/functions/index.js','utf8'),{exports:handlers,require:id=>modules[id],console})
  const snapshot=(game,lease)=>({
   child:key=>({val:()=>key==='lease'?lease:game}),hasChild:()=>true,
   ref:{child:()=>({get:async()=>({val:()=>lease})})}
  })
- const event=lease=>({params:{code:'ABCDEFGH'},data:{before:snapshot(game,lease),after:snapshot(done,lease)}})
+ const event=lease=>({time:new Date().toISOString(),params:{code:'ABCDEFGH'},data:{before:snapshot(game,lease),after:snapshot(done,lease)}})
  await Promise.all([handlers.auctionBroadcast(event('a')),handlers.auctionBroadcast(event('a'))])
  assert.equal(calls,1)
  const path='broadcasts/ABCDEFGH/a/feed/news'
  assert.equal(data.get(path).headline,'test')
+ assert.equal(data.get(path.replace('/news','/voice_news')).mp3,Buffer.from('audio').toString('base64'))
  await handlers.clearAuctionBroadcast({params:event('a').params,data:snapshot(done,'a')})
  assert.ok(!data.has(path))
  const live=(old,price)=>({params:event('c').params,time:new Date().toISOString(),
@@ -133,4 +135,40 @@ test('Duplicate database delivery, room cleanup and daily cap',async()=>{
  data.set('broadcastUsage/'+new Date().toISOString().slice(0,10),300)
  await handlers.auctionBroadcast(event('b'))
  assert.equal(calls,4)
+})
+
+test('Radio uses preloaded reactions, interrupts low priority and skips stale analysis',async()=>{
+ const noop=()=>{}
+ const starts=[]
+ const gain={setTargetAtTime:noop}
+ const context=vm.createContext({
+  document:{addEventListener:noop,querySelector:()=>null},window:{addEventListener:noop},
+  levels:{music:70,voice:80},outputs:{music:{gain},voice:{}},demo:null,leaving:false,
+  performance,atob,serverNow:()=>10000,remaining:()=>5200,
+  state:{phase:'live',price:600,queue:[2],log:[]},
+  fetch:async url=>({ok:true,arrayBuffer:async()=>fs.readFileSync(__dirname+'/'+url)}),
+  audio:{state:'running',decodeAudioData:async b=>b,createBufferSource:()=>({
+   connect:noop,start(){starts.push(this.buffer.byteLength)},stop:noop
+  })}
+ })
+ const radio=vm.runInContext(fs.readFileSync(__dirname+'/radio.js','utf8')+';radio',context)
+ radio.preload()
+ radio.warm()
+ assert.ok((await Promise.all(radio.decoded.values())).every(b=>b.length>1000))
+ await radio.play('answer',1)
+ radio.bid(context.state,true,1000)
+ await new Promise(resolve=>setImmediate(resolve))
+ assert.equal(starts.length,2)
+ assert.equal(radio.active.text,'막판에 뒤집습니다!')
+ radio.stop()
+ const clip={key:'0_2_600_1',at:1000,text:'고액 입찰',mp3:'AQID'}
+ radio.dynamic('voice_highlight',clip)
+ radio.dynamic('voice_highlight',{...clip,at:9000,key:'0_3_600_1'})
+ assert.equal(radio.active,null)
+ radio.dynamic('voice_highlight',{...clip,at:9000})
+ assert.equal(radio.active.text,clip.text)
+ radio.stop()
+ context.levels.voice=0
+ await radio.play('open',1)
+ assert.equal(radio.active,null)
 })

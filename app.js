@@ -6,9 +6,9 @@ const key=icon('M1 7H3V5H9V7H11V9H19V15H16V12H14V14H12V12H11V13H9V15H3V13H1ZM4 8
 let audio,timer
 const levels={},outputs={}
 const previousVolume=localStorage.getItem('auctionSound')==='off'?0:100
-for(const channel of ['music','effects']){
+for(const channel of ['music','effects','voice']){
  const slider=$('#'+channel+'Volume')
- const saved=Number(localStorage.getItem('auctionVolume:'+channel)??previousVolume)
+ const saved=Number(localStorage.getItem('auctionVolume:'+channel)??(channel==='voice'&&previousVolume?80:previousVolume))
  slider.value=Number.isFinite(saved)?saved:previousVolume
  function readLevel(){
   levels[channel]=slider.valueAsNumber
@@ -21,18 +21,20 @@ for(const channel of ['music','effects']){
   soundIcon()
   enableAudio()
   if(audio)outputs[channel].gain.setTargetAtTime(levels[channel]/100,audio.currentTime,.012)
+  if(channel==='voice'&&!levels.voice)radio.stop()
+  if(channel==='music')radio.mix()
   localStorage.setItem('auctionVolume:'+channel,slider.value)
  }
  if(channel==='effects')slider.onchange=()=>chime([660,880])
 }
 function soundIcon(){
- const sound=levels.music||levels.effects
+ const sound=levels.music||levels.effects||levels.voice
  $('#sound').innerHTML=icon('M1 7H5L10 2V18L5 13H1Z'+(sound?'M12 7H14V13H12ZM15 4H17V6H19V14H17V16H15V14H17V6H15Z':'M12 7H14V9H16V7H18V9H16V11H18V13H16V11H14V13H12V11H14V9H12Z'))
- $('#sound').setAttribute('aria-label','음량 설정, 배경음악 '+levels.music+'%, 효과음 '+levels.effects+'%')
+ $('#sound').setAttribute('aria-label','음량 설정, 배경음악 '+levels.music+'%, 효과음 '+levels.effects+'%, AI 중계 '+levels.voice+'%')
 }
 soundIcon()
 function enableAudio(){
- if(!(levels.music||levels.effects)||!window.AudioContext||document.hidden)return
+ if(!(levels.music||levels.effects||levels.voice)||!window.AudioContext||document.hidden)return
  if(!audio){
   audio=new AudioContext()
   for(const channel of Object.keys(levels)){
@@ -256,6 +258,7 @@ function editLeaders(s,name){
 }
 function render(){
  clearInterval(clockTick)
+ radio.render(state)
  showNewSale(state)
  const previous=$('#amount'),focused=previous&&document.activeElement===previous
  const s=state,name=i=>(s.fixedLanes?'['+lanes[Math.floor(i/2)]+'] ':'')+escapeText(s.names[i]),team=s.teams.find(t=>t.id===me)

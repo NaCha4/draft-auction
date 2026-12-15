@@ -45,6 +45,12 @@ Firebase Authentication 익명 로그인과 Realtime Database를 사용합니다
 
 데모에서는 로컬 문구만 사용합니다. 실제 방에서도 생성 전이나 API 오류, 한도 소진 시에는 경매 기록으로 만든 자동 중계와 요약이 표시됩니다. 생성 결과가 도착하면 해당 항목에 GPT Luna 표시가 붙습니다. 가상 해설과 관중 발언은 패러디입니다.
 
+### AI 음성 중계
+
+음량 설정에서 AI 중계를 별도로 조절합니다. 이영광 캐스터와 한태성 캐스터의 타입캐스트 합성 음성을 사용합니다. 시작, 막판 역전, 낙찰 등 고정 대사는 audio 폴더의 MP3로 미리 불러옵니다. 데모는 이 파일만 사용합니다.
+
+실제 방에서는 기존 Luna 요청에 초반 조언, 첫 고액 입찰 해설, 최종 총평을 각각 포함합니다. 서버가 대사만 타입캐스트에 전달하고 합성한 MP3를 방에 공유합니다. 타입캐스트 합성은 방당 최대 3회이며 개인 음량을 0으로 설정해도 방 단위 합성은 계속됩니다. 다른 선수로 넘어가거나 남은 시간이 3초 미만이면 고액 입찰 해설을 건너뜁니다.
+
 ### 서버 설정
 
 GitHub Pages에는 프런트엔드와 공유 파일 `functions/broadcast.js`를 함께 배포합니다. 실제 AI 생성에는 [Firebase Cloud Functions](https://firebase.google.com/docs/functions/get-started)용 Blaze 요금제, Node.js 22와 npm, OpenAI API 사용이 가능한 키가 필요합니다. 프로젝트 루트에서 다음을 실행합니다.
@@ -53,6 +59,7 @@ GitHub Pages에는 프런트엔드와 공유 파일 `functions/broadcast.js`를 
 npm install --prefix functions
 npx firebase-tools login
 npx firebase-tools functions:secrets:set OPENAI_API_KEY --project auction-33f12
+npx firebase-tools functions:secrets:set TYPECAST_API_KEY --project auction-33f12
 npx firebase-tools deploy --only "database,functions:auctionBroadcast,functions:clearAuctionBroadcast" --project auction-33f12
 ```
 
