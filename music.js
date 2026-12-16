@@ -10,11 +10,6 @@ const themes={
   62,0,69,74,0,77,76,69, 70,0,74,77,0,82,81,77,
   69,0,72,77,0,81,84,81, 79,0,76,72,0,76,79,84,
   86,0,81,77,74,77,81,86, 85,0,81,76,73,76,81,85]},
- home:{bpm:108,chords:'C G Am Em F C Dm G',voice:'triangle',swing:.12,melody:[
-  76,0,79,81,0,79,76,0, 74,0,71,0,74,0,79,0,
-  81,0,84,83,0,81,76,0, 79,0,76,0,71,0,0,0,
-  72,0,76,77,0,81,79,0, 76,0,72,0,67,0,72,0,
-  74,0,77,81,0,77,76,0, 74,0,71,0,67,0,74,0]},
  setup:{bpm:90,chords:'F Em Dm C F Em Dm G',voice:'sine',swing:.16,melody:[
   69,0,0,72,0,76,0,0, 71,0,0,67,0,0,0,0,
   65,0,0,69,0,72,0,0, 67,0,0,64,0,0,0,0,
@@ -74,7 +69,7 @@ function stopMusic(){
 }
 function syncMusic(){
  if(scene==='sale'||demo?.paused||!levels.music||document.hidden||audio?.state!=='running')return stopMusic()
- let name=scene,key=scene,offset=0,duration=Infinity
+ let name=scene==='home'?'lobby':scene,key=scene,offset=0,duration=Infinity
  if(scene==='matchup'){
   const start=laneVsStartsAt(state)
   offset=(serverNow()-start)/1000
