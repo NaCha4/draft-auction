@@ -303,7 +303,7 @@ async function act(msg){
       if(!resolveLane(s,picks,votesFor(expected)))return
      }else s.reveal={picks,at:firebase.database.ServerValue.TIMESTAMP}
     }
-    else if(msg.type==='resolve'&&s.reveal&&s.reveal.at===expected.reveal?.at&&serverNow()>=s.reveal.at+2000){
+    else if(msg.type==='resolve'&&s.reveal&&s.reveal.at===expected.reveal?.at&&serverNow()>=s.reveal.at+revealDuration(s.reveal.picks)){
      if(!resolveLane(s,s.reveal.picks,votesFor(expected)))return
      delete s.reveal
     }

@@ -43,7 +43,7 @@ function demoFrames(fixed){
     const picks=[s.choice,s.queue[0]]
     s.reveal={at:time,picks}
     record()
-    time+=2000
+    time+=revealDuration(picks)
     resolveLane(s,picks,votes)
     delete s.reveal
    }else{

@@ -50,7 +50,9 @@ for(const fixed of [true,false]){
    const result=frames.find(frame=>frame.time===clock.time)
    assert(result?.state.reveal||result?.effect==='bid')
   }
-  assert(frames.some(frame=>frame.state.reveal))
+  const split=frames.findIndex(frame=>frame.state.reveal)
+  assert.ok(split>=0)
+  assert.equal(frames[split+1].time-frames[split].state.reveal.at,5000)
   assert(frames.some(frame=>frame.effect==='reversal'))
   const openings=Array.from(frames.filter(frame=>frame.state.price===10))
   assert.deepEqual(openings.map(frame=>frame.state.winner),[0,1,1])

@@ -183,7 +183,7 @@ function updateCountdown(){
  const clock=$('#countdown')
  if(!clock)return
  const choosing=state.choice!=null
- const ms=state.reveal?Math.max(0,state.reveal.at+2000-serverNow()):
+ const ms=state.reveal?Math.max(0,state.reveal.at+revealDuration(state.reveal.picks)-serverNow()):
   choosing?(bothVoted(state)?0:choiceTime(state)):remaining(state,serverNow())
  if(ms===null)return
  const seconds=Math.ceil(ms/1000)

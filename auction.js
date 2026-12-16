@@ -5,6 +5,7 @@ const bidWindow=10000
 const introDuration=5000
 const laneSaleDuration=2000
 const laneVsDuration=2000
+const revealDuration=picks=>picks[0]===picks[1]?2000:5000
 const choiceOpensAt=s=>laneVsStartsAt(s)+(s.quickBid?laneVsDuration:0)
 function laneVsStartsAt(s){
  const sale=s.log[0]

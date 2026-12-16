@@ -81,7 +81,7 @@ function syncMusic(){
   else if(s.reveal){
    name=s.reveal.picks[0]===s.reveal.picks[1]?'clash':'split'
    offset=(serverNow()-s.reveal.at)/1000
-   duration=2
+   duration=revealDuration(s.reveal.picks)/1000
   }else if(s.choice!=null){
    name='pick'
    offset=(bidWindow-choiceTime(s))/1000
