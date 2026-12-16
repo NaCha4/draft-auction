@@ -20,11 +20,6 @@ const themes={
   65,0,0,69,0,72,0,0, 67,0,0,64,0,0,0,0,
   69,0,0,72,0,77,0,0, 76,0,0,71,0,0,0,0,
   74,0,0,72,0,69,0,0, 71,0,0,74,0,0,0,0]},
- lobby:{bpm:102,chords:'G D Em C G Bm C D',voice:'triangle',swing:.18,melody:[
-  71,0,74,0,0,76,74,0, 69,0,0,66,0,69,0,0,
-  67,0,71,0,0,74,71,0, 72,0,0,67,0,0,0,0,
-  71,0,74,0,0,76,79,0, 78,0,0,74,0,71,0,0,
-  72,0,76,0,0,79,76,0, 74,0,0,69,0,0,0,0]},
  pick:{bpm:120,chords:'Dm Bb F A Dm',voice:'triangle',beat:true,melody:[
   74,0,69,0,77,0,76,0, 74,0,70,0,65,0,69,0,
   72,0,69,0,77,0,81,0, 76,73,69,0,76,73,69,0,
@@ -44,13 +39,31 @@ const themes={
 }
 for(const theme of Object.values(themes))theme.chords=theme.chords.split(' ').map(name=>harmony[name])
 const pitch=midi=>440*2**((midi-69)/12)
-let track,scene='home'
+let track,lobbyMusic,scene='home'
+function playLobby(){
+ if(!lobbyMusic){
+  lobbyMusic=new Audio('ost/bgm.mp3')
+  lobbyMusic.loop=true
+  const gain=audio.createGain()
+  gain.gain.value=.35
+  audio.createMediaElementSource(lobbyMusic).connect(gain).connect(outputs.music)
+ }
+ const active=track={key:'lobby'}
+ lobbyMusic.play().catch(()=>{
+  if(track===active)track=null
+ })
+}
 function setScene(next){
  scene=next
  syncMusic()
 }
 function stopMusic(){
  if(!track)return
+ if(track.key==='lobby'){
+  lobbyMusic.pause()
+  track=null
+  return
+ }
  const {bus,timer}=track
  clearInterval(timer)
  track=null
@@ -90,9 +103,11 @@ function syncMusic(){
   }else name='waiting'
   key=[name,s.queue[0],s.price].join(':')
  }
+ if(name==='lobby')key='lobby'
  if(offset>=duration)return stopMusic()
  if(track?.key===key)return
  stopMusic()
+ if(name==='lobby')return playLobby()
  const bus=audio.createGain(),now=audio.currentTime
  bus.gain.value=.001
  bus.gain.linearRampToValueAtTime(.76,now+.18)
